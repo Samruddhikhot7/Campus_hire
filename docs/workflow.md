@@ -181,7 +181,8 @@ table `analyses`).
   `POST /admin/models/{id}/approve`.
 * **Admin routes:**
   * `/admin/overview` and `/admin/governance`;
-  * `/admin/students/{id}` (purpose required);
+  * `/admin/students/{id}` (purpose required): only students with at least one student
+    application; anyone else, an unknown id included, answers 404;
   * `/admin/shortlist`: applicants only, ranked by match then outlook, with a formula-safe CSV
     export. Overrides at `POST /admin/shortlist/overrides` need a reason;
   * `/admin/postings/{posting_id}/applicants`: the applicants (from `student_applications`; never a student who only ran an

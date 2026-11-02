@@ -361,3 +361,37 @@ def test_csv_export(api: TestClient, cohort: dict[str, Any]) -> None:
     assert api.get(url, headers={**student(1), **PURPOSE}).status_code == 403
     log = api.get(f"{API}/admin/audit-log?action=applicants.export", headers=VIEWER).json()
     assert len(log) == 2
+
+
+# ----------------------------------------------------------------------------- drill-down
+
+
+def test_student_drill_down_needs_an_actual_application(
+    api: TestClient, cohort: dict[str, Any]
+) -> None:
+    """GET /admin/students/{id}: only students with a student_applications row. A résumé upload
+    or a plain analysis is not an application."""
+    resume_only = student(6)
+    ready_with(api, resume_only, unrelated_pdf())  # consent, résumé, confirmed profile; no apply
+
+    def drill(student_id: str, headers: dict[str, str]) -> Any:
+        return api.get(f"{API}/admin/students/{student_id}", headers=headers)
+
+    applicant = str(uuid.UUID(int=0xA001))
+    for role in (VIEWER, EDITOR):
+        seen = drill(applicant, {**role, **PURPOSE})
+        assert seen.status_code == 200, seen.text
+        assert seen.json()["personal_text"] is (role is EDITOR)  # role rules unchanged
+        assert seen.json()["analyses"]
+    for nobody in (cohort["analysis_only"], resume_only["X-Dev-Student-Id"], str(uuid.uuid4())):
+        refused = drill(nobody, {**EDITOR, **PURPOSE})
+        assert refused.status_code == 404, nobody
+        assert refused.json()["code"] == "student_not_found"
+    # Purpose first, as before; students and anonymous callers stay out.
+    assert drill(applicant, EDITOR).status_code == 428
+    assert drill(applicant, {**student(1), **PURPOSE}).status_code == 403
+    assert drill(applicant, {"X-Dev-Student-Id": "", **PURPOSE}).status_code == 401
+    # Audited with the purpose, only for the views that were served.
+    log = api.get(f"{API}/admin/audit-log?action=student.view", headers=VIEWER).json()
+    assert [r["purpose"] for r in log] == [PURPOSE["X-Purpose"]] * 2
+    assert {r["entity_id"] for r in log} == {applicant}

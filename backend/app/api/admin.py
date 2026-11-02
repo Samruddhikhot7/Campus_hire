@@ -281,8 +281,17 @@ def student_detail(
 ) -> dict[str, Any]:
     """One student's case: profile, résumé, matches, outlooks, explanations and audit trail.
     Needs a stated purpose (audited). Admin viewers see no personal text: no masked résumé
-    text and no profile items, only academics (as stated on the résumé) and skills."""
+    text and no profile items, only academics (as stated on the résumé) and skills.
+
+    Only students who applied in the app (at least one `student_applications` row) can be
+    viewed. A résumé upload, a plain analysis, a prediction or a recommendation is not an
+    application: such a student answers 404, as an unknown one does."""
     why = require_purpose(purpose)
+    applied = db.scalar(
+        select(StudentApplication.id).where(StudentApplication.student_id == student_id).limit(1)
+    )
+    if applied is None:
+        raise ProblemError(404, "student_not_found", "No application from this student")
     resumes = list(
         db.scalars(
             select(Resume).where(Resume.student_id == student_id).order_by(Resume.created_at.desc())
