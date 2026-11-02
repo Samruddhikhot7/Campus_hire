@@ -177,6 +177,52 @@ qualified applicants → review résumés.
 * The `consents` purposes gain "share my résumé with the placement office when I apply"
   (a new policy version).
 
+### Navigation (approved 2026-11-02; *proposed, not built*)
+
+Exactly five main tabs on each dashboard. Everything else is a subtab, a filter, a detail view
+or a header link. No functionality is removed; every existing screen component is reused.
+Sign-in, consent, profile and detail views are never main tabs, and no new main tab is added
+without the owner's approval.
+
+**Student**
+
+| Final main tab | Contents | Existing screens reused (`frontend/src/student/screens/`) |
+| --- | --- | --- |
+| Dashboard | Résumé status, latest application and its outcome, next three actions | `Home.tsx` (was "Home") |
+| My Resume | Upload a PDF, parsing progress, profile review and confirmation; the timeline of résumé versions; delete a résumé | `Resume.tsx` (was "Résumé"); the résumé-version timeline from `History.tsx` |
+| Companies | Published companies and postings, job description, mandatory and preferred skills, eligibility criteria, closing date, **Apply** | `Companies.tsx` (was "Companies and jobs"); "Analyse" becomes "Apply" |
+| My Applications | Application history; per application its status, the similarity score out of 100 with the fixed threshold and passed or not, the placement probability or indicative readiness score, the SHAP explanation when available, every earlier analysis | The application list from `History.tsx`; the detail view is `Analysis.tsx` (route `/applications/:id`, analyses at `/applications/:id/analyses/:analysisId`) |
+| Skill Development | Per application: matched, weakly evidenced and missing skills, job-specific recommendations, the improvement plan with tick-off | `Plan.tsx` (was "Skills plan"); the skill lists and suggestions shared with the analysis view |
+
+Not main tabs: Sign-in (the common login page), Consent (a gate before first use and a header
+link), and Privacy (download my data, request account deletion, consent log), which moves to a
+"Privacy & consent" link in the header beside Sign out. Its "delete a résumé" action is also in
+My Resume.
+
+**Admin**
+
+| Final main tab | Subtabs or sections | Existing screens reused (`frontend/src/admin/screens/`, `frontend/src/screens/`) |
+| --- | --- | --- |
+| Dashboard | Cohort overview; System health (jobs by type and status, failed jobs, run and wait times, parser failures, drift indicators, dead-letter jobs) | `Overview.tsx` (was "Cohort overview"); `Operations.tsx` without its audit-log search |
+| Companies & Job Postings | Companies (create, edit, archive); postings (job description, mandatory and preferred skills, weights, eligibility, closing date, version history, publish and unpublish); threshold shown read-only | `Companies.tsx` (was "Companies and postings") |
+| Applicants | Filters: All, Qualified (≥ 25), Below threshold. Application detail: breakdown, outlook with precision and recall, explanation, override log, authorized résumé access with a stated purpose | `Shortlist.tsx` (was "Shortlist") becomes the list; `Student.tsx` (drill-down) becomes the application detail |
+| Model Analytics | Placement models (the 16 panels, the 12-cell comparison, the serving model, data gate, promotion checklist); Real-data check; Feedback analytics; Labels & role study (annotate roles, rate fit, agreement, role-study results) | `Models.tsx` and `admin/study/*` (was "Models and experiments"); `RealCheck.tsx` (was "Real-data check"); `Feedback.tsx` (was "Feedback analytics"); the `Annotation` tabs in `App.tsx` with `AnnotateRoles`, `RateFit`, `Agreement`, `Experiments` (was "Annotation") |
+| Audit & Privacy | Consent records, deletion requests, retention, annotation progress; admin access log (audit-log search, including every résumé access) | `Governance.tsx` (was "Data governance"); the audit-log search from `Operations.tsx` |
+
+**Rules kept by the regrouping**
+
+* The Real-data check stays a separate subtab and page with its DEMONSTRATION banner. It never
+  shares a page or a chart with the synthetic study results (CLAUDE.md rule 1).
+* Qualified and below-threshold applicants are filters inside Applicants, not tabs.
+* Every role restriction stays: viewers still see every tab but no editor control and no
+  personal text, and the API still enforces it.
+* The error-analysis links in Model Analytics keep opening the purpose-gated drill-down.
+
+**Old to new routes.** The old routes (`/plan`, `/history`, `/analysis/:id`, `/privacy`,
+`/admin/overview`, `/admin/shortlist`, `/admin/students/:id`, `/admin/models`,
+`/admin/real-data`, `/admin/feedback`, `/admin/governance`, `/admin/operations`,
+`/admin/annotate`) redirect to their new place, so links and tests keep working.
+
 ### ML workflow changes
 
 None to models, training, features, selection or the study. The only change is in serving:

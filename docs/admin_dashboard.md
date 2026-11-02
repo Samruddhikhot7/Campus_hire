@@ -24,6 +24,11 @@ route. `tests/test_admin_roles.py` checks every route in the OpenAPI document fo
 
 ## Screens
 
+> **Navigation change approved 2026-11-02 (not built yet).** The screens below will be regrouped
+> into five main tabs, reusing every component listed here. See
+> [architecture.md, Navigation](architecture.md#navigation-approved-2026-11-02-proposed-not-built).
+
+
 | Route | Screen | API |
 | --- | --- | --- |
 | `/admin/overview` | Students, résumés uploaded and parsed, parse-failure rate, analyses, share below each posting's threshold, outlook counts by label, match histograms. Filters: batch (graduation year as stated on the résumé) and company | `GET /admin/overview?batch=&company_id=` |

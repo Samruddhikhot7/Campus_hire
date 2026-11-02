@@ -7,6 +7,11 @@ in `frontend/src/api/schema.ts` (`make client`).
 
 ## Screens
 
+> **Navigation change approved 2026-11-02 (not built yet).** The screens below will be regrouped
+> into five main tabs, reusing every component listed here. See
+> [architecture.md, Navigation](architecture.md#navigation-approved-2026-11-02-proposed-not-built).
+
+
 | Route | Screen | API |
 | --- | --- | --- |
 | (signed out) | Sign-in | `POST /auth/login` (M9, not built yet) or the interim dev id |
