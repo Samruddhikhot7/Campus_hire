@@ -1,0 +1,287 @@
+{
+ "data_provenance": "synthetic",
+ "banner": "SIMULATION: synthetic data, labels are simulated, not real placements",
+ "arm": "tfidf_word2vec__svc",
+ "kind": "cell",
+ "representation": "tfidf_word2vec",
+ "classifier": "svc",
+ "params": {
+  "FIXTURE": true
+ },
+ "search": [],
+ "grid_edge_warnings": [],
+ "threshold": 0.27961377121896236,
+ "threshold_rule": "maximises F1 on validation (scenario a)",
+ "validation": {
+  "n": 120,
+  "n_positives": 12,
+  "placed_rate": 0.1,
+  "pr_auc": 0.17604467485000896,
+  "roc_auc": 0.6620370370370371,
+  "brier": 0.10187445773136218,
+  "threshold": 0.27961377121896236,
+  "f1": 0.3529411764705882,
+  "precision": 0.2727272727272727,
+  "recall": 0.5,
+  "balanced_accuracy": 0.6759259259259259,
+  "mcc": 0.2727959784275004,
+  "accuracy": 0.8166666666666667,
+  "accuracy_all_not_placed": 0.9,
+  "tp": 6.0,
+  "fp": 16.0,
+  "fn": 6.0,
+  "tn": 92.0,
+  "pr_auc_bootstrap_se": 0.06486342925781527
+ },
+ "test": {
+  "a": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.5934797311352294,
+   "roc_auc": 0.8263888888888888,
+   "brier": 0.07337282869540761,
+   "threshold": 0.27961377121896236,
+   "f1": 0.34615384615384615,
+   "precision": 0.25,
+   "recall": 0.5625,
+   "balanced_accuracy": 0.6875,
+   "mcc": 0.26940795304016235,
+   "accuracy": 0.7875,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 9.0,
+   "fp": 27.0,
+   "fn": 7.0,
+   "tn": 117.0,
+   "ci95": {
+    "pr_auc": [
+     0.38474651467679183,
+     0.8209670269423558
+    ],
+    "roc_auc": [
+     0.7264763655462184,
+     0.9332449853228962
+    ],
+    "brier": [
+     0.05286217212720996,
+     0.09846089377794362
+    ],
+    "f1": [
+     0.20510204081632652,
+     0.5306802721088435
+    ],
+    "precision": [
+     0.14266409266409266,
+     0.40477799227799227
+    ],
+    "recall": [
+     0.3495833333333333,
+     0.8125
+    ],
+    "balanced_accuracy": [
+     0.5790802885959442,
+     0.816232638888889
+    ],
+    "mcc": [
+     0.1130494718056496,
+     0.4756412596628467
+    ],
+    "accuracy": [
+     0.7375,
+     0.85
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "b": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.20196555463150628,
+   "roc_auc": 0.6484375,
+   "brier": 0.10409169132920164,
+   "threshold": 0.27961377121896236,
+   "f1": 0.21739130434782608,
+   "precision": 0.16666666666666666,
+   "recall": 0.3125,
+   "balanced_accuracy": 0.5694444444444444,
+   "mcc": 0.10675210253672476,
+   "accuracy": 0.775,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 5.0,
+   "fp": 25.0,
+   "fn": 11.0,
+   "tn": 119.0,
+   "ci95": {
+    "pr_auc": [
+     0.10784728374518826,
+     0.41584078645029215
+    ],
+    "roc_auc": [
+     0.5277087324659373,
+     0.7967985038610039
+    ],
+    "brier": [
+     0.0730752568072114,
+     0.13086308002646926
+    ],
+    "f1": [
+     0.08303571428571428,
+     0.36687500000000006
+    ],
+    "precision": [
+     0.0571031746031746,
+     0.3103448275862069
+    ],
+    "recall": [
+     0.12481617647058824,
+     0.5634375000000003
+    ],
+    "balanced_accuracy": [
+     0.47183638996138993,
+     0.7033715277777778
+    ],
+    "mcc": [
+     -0.040424985861520414,
+     0.3023061545050595
+    ],
+    "accuracy": [
+     0.725,
+     0.8439062500000001
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "c": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.3841572550282947,
+   "roc_auc": 0.7738715277777778,
+   "brier": 0.07982202396344085,
+   "threshold": 0.27961377121896236,
+   "f1": 0.3243243243243243,
+   "precision": 0.2857142857142857,
+   "recall": 0.375,
+   "balanced_accuracy": 0.6354166666666667,
+   "mcc": 0.2406169983831741,
+   "accuracy": 0.84375,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 6.0,
+   "fp": 15.0,
+   "fn": 10.0,
+   "tn": 129.0,
+   "ci95": {
+    "pr_auc": [
+     0.1710394141000073,
+     0.5968112882331766
+    ],
+    "roc_auc": [
+     0.6515354969574036,
+     0.8839440724206349
+    ],
+    "brier": [
+     0.054689433782302475,
+     0.10732711513953884
+    ],
+    "f1": [
+     0.1079054054054054,
+     0.488109756097561
+    ],
+    "precision": [
+     0.1061309523809524,
+     0.47368421052631576
+    ],
+    "recall": [
+     0.14241071428571428,
+     0.6
+    ],
+    "balanced_accuracy": [
+     0.5221959617180206,
+     0.7552401755203481
+    ],
+    "mcc": [
+     0.030487145597861313,
+     0.4321809775173118
+    ],
+    "accuracy": [
+     0.7875,
+     0.89375
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  }
+ },
+ "learning_curve": [
+  {
+   "fraction": 0.1,
+   "n_train": 60,
+   "n_train_positives": 6,
+   "validation_pr_auc": 0.12634814064886013
+  },
+  {
+   "fraction": 0.25,
+   "n_train": 150,
+   "n_train_positives": 15,
+   "validation_pr_auc": 0.17222781330885034
+  },
+  {
+   "fraction": 0.5,
+   "n_train": 300,
+   "n_train_positives": 30,
+   "validation_pr_auc": 0.30994393669122444
+  },
+  {
+   "fraction": 1.0,
+   "n_train": 600,
+   "n_train_positives": 60,
+   "validation_pr_auc": 0.2789267289479697
+  }
+ ],
+ "feature_dimension": 332,
+ "diagnostics": {
+  "feature_dimension": 332,
+  "tfidf_vocabulary": {
+   "features/tfidf_svd/tfidf": 1200
+  },
+  "svd_explained_variance": {
+   "features/tfidf_svd/svd": {
+    "components": 32,
+    "explained_variance": 0.41
+   }
+  },
+  "pca_explained_variance": {},
+  "embedding_coverage": {
+   "features/w2v_idf/w2v": {
+    "kind": "share of training tokens with a pretrained vector",
+    "value": 0.87
+   }
+  }
+ },
+ "model_size_bytes": 342000,
+ "timings": {
+  "representation_fit_seconds": 3.3200000000000003,
+  "classifier_fit_seconds": 0.4,
+  "inference_seconds_per_1000": 0.664
+ },
+ "seed": 20261101,
+ "environment": {
+  "python": "FIXTURE",
+  "platform": "FIXTURE",
+  "libraries": {
+   "scikit-learn": "FIXTURE",
+   "numpy": "FIXTURE"
+  }
+ },
+ "config_hash": "FIXTURE",
+ "finished_at": "2026-11-01T00:00:00+00:00"
+}

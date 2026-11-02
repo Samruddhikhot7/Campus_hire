@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:campus:schema:recommendation-ratings:1",
+  "title": "Faculty ratings of top-5 skill recommendation lists",
+  "description": "Read by make recommend-eval (ml/recommend/evaluate.py) from data/annotations/recommendation_ratings.json. Faculty read the masked résumé, the real posting and the list GET /recommendations showed (focus_skills then improve_skills, in order, at most 5), and mark each item useful or not. The file is the raters' work: the evaluation never creates or fills ratings.",
+  "type": "object",
+  "required": ["synthetic", "guidelines_version", "lists"],
+  "additionalProperties": false,
+  "properties": {
+    "synthetic": {"type": "boolean", "description": "true only for ratings of simulation-mode lists; reported apart from real ratings"},
+    "guidelines_version": {"type": "string", "minLength": 1},
+    "lists": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["recommendation_id", "resume_id", "rater_id", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "recommendation_id": {"type": "string", "minLength": 1, "description": "id returned by GET /recommendations"},
+          "resume_id": {"type": "string", "minLength": 1, "description": "the bootstrap resamples résumés, so two raters of one résumé stay together"},
+          "posting_id": {"type": ["string", "null"]},
+          "recommendation_version": {"type": "string"},
+          "rater_id": {"type": "string", "minLength": 1, "description": "pseudonymous rater code, not a name"},
+          "rated_at": {"type": "string", "format": "date"},
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": ["rank", "skill", "useful"],
+              "additionalProperties": false,
+              "properties": {
+                "rank": {"type": "integer", "minimum": 1, "maximum": 5},
+                "skill": {"type": "string", "minLength": 1},
+                "useful": {"type": "boolean"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

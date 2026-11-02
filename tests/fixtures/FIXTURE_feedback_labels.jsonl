@@ -1,0 +1,9 @@
+{"sentence": "FIXTURE: the HR round was friendly", "aspect": "hr_round", "sentiment": "positive"}
+{"sentence": "FIXTURE: the salary was good", "aspect": "salary", "sentiment": "positive"}
+{"sentence": "FIXTURE: overall a smooth drive", "aspect": "overall", "sentiment": "positive"}
+{"sentence": "FIXTURE: results were delayed", "aspect": "timeline", "sentiment": "negative"}
+{"sentence": "FIXTURE: the recruiter was rude", "aspect": "recruiter_response", "sentiment": "negative"}
+{"sentence": "FIXTURE: the venue was crowded", "aspect": "logistics", "sentiment": "negative"}
+{"sentence": "FIXTURE: the test had ten questions", "aspect": "technical_round", "sentiment": "neutral"}
+{"sentence": "FIXTURE: the drive was on a Monday", "aspect": "overall", "sentiment": "neutral"}
+{"sentence": "FIXTURE: the package was stated in the JD", "aspect": "salary", "sentiment": "neutral"}

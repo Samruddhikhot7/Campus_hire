@@ -1,0 +1,250 @@
+{
+ "data_provenance": "synthetic",
+ "banner": "SIMULATION: synthetic data, labels are simulated, not real placements",
+ "arm": "majority",
+ "kind": "reference",
+ "representation": "none",
+ "classifier": "majority",
+ "params": {
+  "FIXTURE": true
+ },
+ "search": [],
+ "grid_edge_warnings": [],
+ "threshold": null,
+ "threshold_rule": "maximises F1 on validation (scenario a)",
+ "validation": {
+  "n": 120,
+  "n_positives": 12,
+  "placed_rate": 0.1,
+  "pr_auc": 0.1,
+  "roc_auc": 0.5,
+  "brier": 0.1,
+  "threshold": Infinity,
+  "f1": 0.0,
+  "precision": 0.0,
+  "recall": 0.0,
+  "balanced_accuracy": 0.5,
+  "mcc": 0.0,
+  "accuracy": 0.9,
+  "accuracy_all_not_placed": 0.9,
+  "tp": 0.0,
+  "fp": 0.0,
+  "fn": 12.0,
+  "tn": 108.0,
+  "pr_auc_bootstrap_se": 0.027396797619819162
+ },
+ "test": {
+  "a": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.1,
+   "roc_auc": 0.5,
+   "brier": 0.1,
+   "threshold": Infinity,
+   "f1": 0.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "balanced_accuracy": 0.5,
+   "mcc": 0.0,
+   "accuracy": 0.9,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 0.0,
+   "fp": 0.0,
+   "fn": 16.0,
+   "tn": 144.0,
+   "ci95": {
+    "pr_auc": [
+     0.0625,
+     0.15
+    ],
+    "roc_auc": [
+     0.5,
+     0.5
+    ],
+    "brier": [
+     0.0625,
+     0.15
+    ],
+    "f1": [
+     0.0,
+     0.0
+    ],
+    "precision": [
+     0.0,
+     0.0
+    ],
+    "recall": [
+     0.0,
+     0.0
+    ],
+    "balanced_accuracy": [
+     0.5,
+     0.5
+    ],
+    "mcc": [
+     0.0,
+     0.0
+    ],
+    "accuracy": [
+     0.85,
+     0.9375
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "b": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.1,
+   "roc_auc": 0.5,
+   "brier": 0.1,
+   "threshold": Infinity,
+   "f1": 0.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "balanced_accuracy": 0.5,
+   "mcc": 0.0,
+   "accuracy": 0.9,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 0.0,
+   "fp": 0.0,
+   "fn": 16.0,
+   "tn": 144.0,
+   "ci95": {
+    "pr_auc": [
+     0.0625,
+     0.15
+    ],
+    "roc_auc": [
+     0.5,
+     0.5
+    ],
+    "brier": [
+     0.0625,
+     0.15
+    ],
+    "f1": [
+     0.0,
+     0.0
+    ],
+    "precision": [
+     0.0,
+     0.0
+    ],
+    "recall": [
+     0.0,
+     0.0
+    ],
+    "balanced_accuracy": [
+     0.5,
+     0.5
+    ],
+    "mcc": [
+     0.0,
+     0.0
+    ],
+    "accuracy": [
+     0.85,
+     0.9375
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "c": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.1,
+   "roc_auc": 0.5,
+   "brier": 0.1,
+   "threshold": Infinity,
+   "f1": 0.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "balanced_accuracy": 0.5,
+   "mcc": 0.0,
+   "accuracy": 0.9,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 0.0,
+   "fp": 0.0,
+   "fn": 16.0,
+   "tn": 144.0,
+   "ci95": {
+    "pr_auc": [
+     0.0625,
+     0.15
+    ],
+    "roc_auc": [
+     0.5,
+     0.5
+    ],
+    "brier": [
+     0.0625,
+     0.15
+    ],
+    "f1": [
+     0.0,
+     0.0
+    ],
+    "precision": [
+     0.0,
+     0.0
+    ],
+    "recall": [
+     0.0,
+     0.0
+    ],
+    "balanced_accuracy": [
+     0.5,
+     0.5
+    ],
+    "mcc": [
+     0.0,
+     0.0
+    ],
+    "accuracy": [
+     0.85,
+     0.9375
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  }
+ },
+ "learning_curve": [],
+ "feature_dimension": 40,
+ "diagnostics": {
+  "feature_dimension": 40,
+  "tfidf_vocabulary": {},
+  "svd_explained_variance": {},
+  "pca_explained_variance": {},
+  "embedding_coverage": {}
+ },
+ "model_size_bytes": 50000,
+ "timings": {
+  "representation_fit_seconds": 0.4,
+  "classifier_fit_seconds": 0.5,
+  "inference_seconds_per_1000": 0.08
+ },
+ "seed": 20261101,
+ "environment": {
+  "python": "FIXTURE",
+  "platform": "FIXTURE",
+  "libraries": {
+   "scikit-learn": "FIXTURE",
+   "numpy": "FIXTURE"
+  }
+ },
+ "config_hash": "FIXTURE",
+ "finished_at": "2026-11-01T00:00:00+00:00"
+}

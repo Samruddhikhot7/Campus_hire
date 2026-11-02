@@ -1,0 +1,292 @@
+{
+ "data_provenance": "synthetic",
+ "banner": "SIMULATION: synthetic data, labels are simulated, not real placements",
+ "arm": "tfidf_bert__svc",
+ "kind": "cell",
+ "representation": "tfidf_bert",
+ "classifier": "svc",
+ "params": {
+  "FIXTURE": true
+ },
+ "search": [],
+ "grid_edge_warnings": [],
+ "threshold": 0.38267732272730265,
+ "threshold_rule": "maximises F1 on validation (scenario a)",
+ "validation": {
+  "n": 120,
+  "n_positives": 12,
+  "placed_rate": 0.1,
+  "pr_auc": 0.462045732120801,
+  "roc_auc": 0.8410493827160493,
+  "brier": 0.07404202144419467,
+  "threshold": 0.38267732272730265,
+  "f1": 0.6,
+  "precision": 0.75,
+  "recall": 0.5,
+  "balanced_accuracy": 0.7407407407407407,
+  "mcc": 0.5790660241435862,
+  "accuracy": 0.9333333333333333,
+  "accuracy_all_not_placed": 0.9,
+  "tp": 6.0,
+  "fp": 2.0,
+  "fn": 6.0,
+  "tn": 106.0,
+  "pr_auc_bootstrap_se": 0.1445442487546811
+ },
+ "test": {
+  "a": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.3907940244811375,
+   "roc_auc": 0.8077256944444444,
+   "brier": 0.08113817691021141,
+   "threshold": 0.38267732272730265,
+   "f1": 0.38709677419354843,
+   "precision": 0.4,
+   "recall": 0.375,
+   "balanced_accuracy": 0.65625,
+   "mcc": 0.32163376045133846,
+   "accuracy": 0.88125,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 6.0,
+   "fp": 9.0,
+   "fn": 10.0,
+   "tn": 135.0,
+   "ci95": {
+    "pr_auc": [
+     0.19760547808633813,
+     0.6305028856269448
+    ],
+    "roc_auc": [
+     0.7144372819723587,
+     0.8887761398265601
+    ],
+    "brier": [
+     0.059799460959245154,
+     0.10679490577511978
+    ],
+    "f1": [
+     0.16634615384615387,
+     0.5790570175438597
+    ],
+    "precision": [
+     0.15384615384615385,
+     0.6666666666666666
+    ],
+    "recall": [
+     0.15384615384615385,
+     0.619747899159664
+    ],
+    "balanced_accuracy": [
+     0.54630999252848,
+     0.7787157416923605
+    ],
+    "mcc": [
+     0.0976819621078475,
+     0.5429282184105647
+    ],
+    "accuracy": [
+     0.83125,
+     0.925
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "b": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.3158993659869787,
+   "roc_auc": 0.7816840277777778,
+   "brier": 0.08790086573382032,
+   "threshold": 0.38267732272730265,
+   "f1": 0.3333333333333333,
+   "precision": 0.35714285714285715,
+   "recall": 0.3125,
+   "balanced_accuracy": 0.625,
+   "mcc": 0.2654243731222853,
+   "accuracy": 0.875,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 5.0,
+   "fp": 9.0,
+   "fn": 11.0,
+   "tn": 135.0,
+   "ci95": {
+    "pr_auc": [
+     0.18602958264997996,
+     0.5727914370801933
+    ],
+    "roc_auc": [
+     0.661288404994648,
+     0.9003837397179788
+    ],
+    "brier": [
+     0.06465985375159804,
+     0.11520266618287313
+    ],
+    "f1": [
+     0.11103603603603604,
+     0.5143915343915345
+    ],
+    "precision": [
+     0.12481617647058824,
+     0.625284090909091
+    ],
+    "recall": [
+     0.1,
+     0.5009615384615387
+    ],
+    "balanced_accuracy": [
+     0.5098899868247695,
+     0.7282975910693302
+    ],
+    "mcc": [
+     0.017629155260205365,
+     0.4623593784976861
+    ],
+    "accuracy": [
+     0.8184375,
+     0.91890625
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "c": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.37733913805919744,
+   "roc_auc": 0.7591145833333334,
+   "brier": 0.08870878676883405,
+   "threshold": 0.38267732272730265,
+   "f1": 0.30303030303030304,
+   "precision": 0.29411764705882354,
+   "recall": 0.3125,
+   "balanced_accuracy": 0.6145833333333333,
+   "mcc": 0.22310032643658012,
+   "accuracy": 0.85625,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 5.0,
+   "fp": 12.0,
+   "fn": 11.0,
+   "tn": 132.0,
+   "ci95": {
+    "pr_auc": [
+     0.2191777789856754,
+     0.580987071382097
+    ],
+    "roc_auc": [
+     0.6391017214397496,
+     0.8773333333333334
+    ],
+    "brier": [
+     0.062463701187873144,
+     0.11528421778137778
+    ],
+    "f1": [
+     0.12893145161290326,
+     0.5003205128205129
+    ],
+    "precision": [
+     0.12465277777777778,
+     0.5263931888544892
+    ],
+    "recall": [
+     0.12481617647058824,
+     0.5503125000000001
+    ],
+    "balanced_accuracy": [
+     0.5241652647793548,
+     0.7288467261904763
+    ],
+    "mcc": [
+     0.05201424965763396,
+     0.42634634871954075
+    ],
+    "accuracy": [
+     0.80609375,
+     0.9064062500000001
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  }
+ },
+ "learning_curve": [
+  {
+   "fraction": 0.1,
+   "n_train": 60,
+   "n_train_positives": 6,
+   "validation_pr_auc": 0.12818216633827403
+  },
+  {
+   "fraction": 0.25,
+   "n_train": 150,
+   "n_train_positives": 15,
+   "validation_pr_auc": 0.1863154529052264
+  },
+  {
+   "fraction": 0.5,
+   "n_train": 300,
+   "n_train_positives": 30,
+   "validation_pr_auc": 0.3486508132218298
+  },
+  {
+   "fraction": 1.0,
+   "n_train": 600,
+   "n_train_positives": 60,
+   "validation_pr_auc": 0.40176958836669907
+  }
+ ],
+ "feature_dimension": 48,
+ "diagnostics": {
+  "feature_dimension": 48,
+  "tfidf_vocabulary": {
+   "features/tfidf_svd/tfidf": 1200
+  },
+  "svd_explained_variance": {
+   "features/tfidf_svd/svd": {
+    "components": 32,
+    "explained_variance": 0.41
+   }
+  },
+  "pca_explained_variance": {
+   "features/bert/pca": {
+    "components": 16,
+    "explained_variance": 0.63
+   }
+  },
+  "embedding_coverage": {
+   "features/bert/bert": {
+    "kind": "frozen BERT word pieces (chunked): no out-of-vocabulary tokens",
+    "value": null
+   }
+  }
+ },
+ "model_size_bytes": 58000,
+ "timings": {
+  "representation_fit_seconds": 0.48,
+  "classifier_fit_seconds": 0.4,
+  "inference_seconds_per_1000": 0.096
+ },
+ "seed": 20261101,
+ "environment": {
+  "python": "FIXTURE",
+  "platform": "FIXTURE",
+  "libraries": {
+   "scikit-learn": "FIXTURE",
+   "numpy": "FIXTURE"
+  }
+ },
+ "config_hash": "FIXTURE",
+ "finished_at": "2026-11-01T00:00:00+00:00"
+}

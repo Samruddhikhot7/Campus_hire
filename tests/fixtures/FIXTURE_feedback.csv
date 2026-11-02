@@ -1,0 +1,7 @@
+drive_or_company,text,date,consent,student_id,student_name
+FIXTURE Corp,"The HR round was friendly and clear. The technical round was not easy. Mail me at fixture.student@example.com",2026-09-01,yes,FIX-001,Ada Fixturova
+FIXTURE Corp,"Salary was good but results were delayed by weeks.",2026-09-02,Yes,FIX-002,Bo Fixture
+FIXTURE Corp,"Recruiter never replied. Call +91 90000 00001",2026-09-03,no,FIX-003,Cy Fixture
+FIXTURE Labs,"Overall a smooth drive.",2026-09-04,true,FIX-004,Di Fixture
+FIXTURE Labs,"The venue was crowded.",,1,FIX-005,Ed Fixture
+FIXTURE Labs,"No consent column value given.",2026-09-05,,FIX-006,Fy Fixture

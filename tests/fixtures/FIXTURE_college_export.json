@@ -1,0 +1,56 @@
+{
+  "dataset_metadata": {
+    "dataset_name": "FIXTURE college export (invented, three records)",
+    "total_resumes": 3
+  },
+  "resumes": [
+    {
+      "resume_id": "FIX0001",
+      "resume_version": 1,
+      "resume_text": "Ada Quill Fixturova\nFixture Institute of Testing\nPlot 7, Fixtureville, Maharashtra 400001\n9000000001\nada.fixturova@example.invalid\nada-fixturova-123\nDate of Birth: 01/01/2000\n\nEducation\nB.Tech in Computer Science and Engineering, Fixture Institute, CGPA 8.10/10, 2022-2026\n\nProjects\nFixtureSync – Bus occupancy tool (FIXTURE). Technologies: React, Node.js.\n\nAchievements\nWinner of Fixture Code Relay 2024.\n\nDeclaration\nName: Ada Fixturova",
+      "skills": {"all_skills": ["React", "Node.js", "C++ (basic)"]},
+      "education": [
+        {"qualification": "B.Tech", "field_of_study": "Computer Science and Engineering",
+         "institution": "Fixture Institute", "start_year": 2022, "end_year": 2026,
+         "grade_type": "CGPA", "grade_value": 8.1, "grade_scale": 10}
+      ],
+      "projects": [{"project_name": "FixtureSync – Bus occupancy tool", "technologies": ["React", "Node.js"]}],
+      "internships": [],
+      "certifications": [],
+      "achievements": ["Winner of Fixture Code Relay 2024."],
+      "experience": [],
+      "ubs_placed": 1
+    },
+    {
+      "resume_id": "FIX0002",
+      "resume_version": "1.0",
+      "resume_text": "Boris Fixturov\nFixture Institute of Testing\nboris.fixturov@example.invalid\n+91 90000 00002\nGitHub: borisfx\n\nEducation\nB.Tech (Information Technology), Fixture Institute, 7.50, 2022-2026\n\nProjects\nFixtureSync: shared team project (FIXTURE). Technologies: React.\n\nAchievements\nSolved fixture puzzles.",
+      "skills": {"all_skills": ["react", "SQL"]},
+      "education": [
+        {"degree": "Bachelor of Technology (B.Tech)", "field_of_study": "Information Technology",
+         "institution": "Fixture Institute", "start_date": "2022", "end_date": "2026",
+         "grade": "7.50 CGPA"}
+      ],
+      "projects": [{"name": "FixtureSync", "technologies": ["React"]}],
+      "certifications": [],
+      "achievements": ["Winner of Zebracode Quokkathon 2025."],
+      "experience": [],
+      "ubs_placed": 0
+    },
+    {
+      "resume_id": "FIX0003",
+      "resume_version": 1,
+      "resume_text": "Cleo Fixturez\ncleo.fixturez@example.invalid\n9000000003\n\nEducation\nB.Tech in Electronics Engineering, Fixture Institute, 2023-2026\n\nProjects\nLampFixture controller (FIXTURE). [add number of users if available]\n\nAchievements\nWinner of Zebracode Quokkathon 2025.\nTop 5 in UBS Hackathon 2025.",
+      "skills": {"all_skills": ["Embedded C"]},
+      "education": [
+        {"qualification": "B.Tech", "field_of_study": "Electronics Engineering",
+         "institution": "Fixture Institute", "start_year": 2023, "end_year": 2026}
+      ],
+      "projects": [{"project_name": "LampFixture controller", "technologies": ["Embedded C"]}],
+      "certifications": [],
+      "achievements": ["Winner of Zebracode Quokkathon 2025.", "Top 5 in UBS Hackathon 2025."],
+      "experience": [],
+      "ubs_placed": 0
+    }
+  ]
+}

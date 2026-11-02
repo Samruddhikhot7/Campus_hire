@@ -1,0 +1,34 @@
+{
+  "_comment": "Feedback analytics (ml/feedback, docs/feedback.md). Aspects and the lexicon are a hand-written baseline: edit them here. Their accuracy is unknown until make feedback-eval runs on faculty-labelled rows.",
+  "version": "feedback-lexicon-1",
+  "aspects": {
+    "recruiter_response": ["recruiter", "recruiters", "reply", "replied", "response", "responded", "follow up", "follow-up", "email", "mail"],
+    "hr_round": ["hr", "hr round", "human resources", "behavioural", "behavioral"],
+    "technical_round": ["technical", "tech round", "coding", "dsa", "system design", "aptitude", "online test", "oa"],
+    "salary": ["salary", "ctc", "package", "stipend", "pay", "compensation", "lpa"],
+    "logistics": ["venue", "travel", "transport", "seating", "food", "room", "lab", "wifi", "schedule", "slot"],
+    "communication": ["communication", "communicated", "informed", "announcement", "updates", "update", "notified"],
+    "timeline": ["timeline", "delay", "delayed", "late", "waiting", "wait", "on time", "result", "results", "days", "weeks"],
+    "interview_difficulty": ["difficult", "difficulty", "hard", "easy", "tough", "challenging", "level"],
+    "information_provided": ["information", "details", "job description", "jd", "role details", "briefing", "pre-placement talk", "ppt"],
+    "overall": ["overall", "experience", "process", "drive"]
+  },
+  "fallback_aspect": "overall",
+  "clause_breaks": ["but", "however", "although", "though", "whereas"],
+  "sentiments": ["positive", "neutral", "negative"],
+  "lexicon": {
+    "positive": ["good", "great", "excellent", "helpful", "friendly", "clear", "smooth", "quick", "fast", "prompt", "fair", "organised", "organized", "polite", "supportive", "easy", "well", "nice", "satisfied", "transparent", "timely", "on time", "professional", "informative", "best", "positive", "comfortable", "generous", "competitive"],
+    "negative": ["bad", "poor", "rude", "slow", "late", "delay", "delayed", "confusing", "unclear", "chaotic", "unfair", "unprofessional", "disorganised", "disorganized", "worst", "never", "no response", "ignored", "difficult", "hard", "tough", "stressful", "crowded", "low", "negative", "waiting", "cancelled", "canceled", "vague"],
+    "negations": ["not", "no", "never", "hardly", "didn't", "did not", "wasn't", "was not", "isn't", "is not", "weren't", "don't", "do not"],
+    "negation_window": 3
+  },
+  "finetune": {
+    "min_labelled_rows": 500,
+    "model_dir": "data/models/hf/bert-base-uncased",
+    "epochs": 3,
+    "batch_size": 16,
+    "learning_rate": 2e-5,
+    "max_length": 128
+  },
+  "evaluation": {"cv_folds": 5, "bootstrap": 1000, "seed": 20261101}
+}

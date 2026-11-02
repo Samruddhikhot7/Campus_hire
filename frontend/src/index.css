@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@layer components {
+  .btn-primary {
+    @apply inline-block rounded bg-blue-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-gray-500;
+  }
+  .btn-secondary {
+    @apply inline-block rounded border border-gray-500 bg-white px-3 py-1.5 text-sm text-gray-900 hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-600;
+  }
+  .btn-danger {
+    @apply inline-block rounded bg-red-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-900 disabled:bg-gray-500;
+  }
+  .input {
+    @apply block w-full rounded border border-gray-500 bg-white px-2 py-1 text-sm text-gray-900 disabled:bg-gray-100;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-800;
+  }
+}

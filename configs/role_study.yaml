@@ -1,0 +1,69 @@
+# The 12-combination role study (docs/role_study.md, docs/architecture.md).
+# Run: python -m ml.role_study.run --config configs/role_study.yaml   (or: make role-study)
+# Any key left out takes the default in ml/role_study/config.py.
+
+study: role_study
+dataset: data/datasets/role_labels          # make role-labels-export registers it here
+output_dir: results/role_study
+seed: 20261031
+tasks: [multilabel, primary]                # primary = single-label arm (the only one with accuracy)
+min_positives_per_role: 10                  # roles with fewer positives are reported, not modelled
+min_records: 30
+
+cv:
+  repeats: 5
+  folds: 5
+  inner_folds: 3
+  n_jobs: 1                                 # grid-search workers; results do not depend on it
+
+groups:
+  shingle_size: 5
+  num_perm: 128
+  near_duplicate_jaccard: 0.5
+
+representations:
+  main: [tfidf, word2vec, tfidf_word2vec, tfidf_bert]
+  extra: [word2vec_fold_trained]            # "weak by design"; not one of the 12 cells
+  tfidf: {ngram_range: [1, 2], stop_words: english, max_features: 5000, sublinear_tf: true}
+  svd_components: 50
+  pca_components: 50
+  word2vec:
+    # gensim:word2vec-google-news-300 downloads 1.6 GB once (needs ~4 GB RAM to load), or a
+    # local path: .kv, .bin (binary word2vec) or .txt/.vec. limit: load only the top N words.
+    source: gensim:word2vec-google-news-300
+    limit: null
+  word2vec_fold_trained: {vector_size: 100, epochs: 30, min_count: 2}
+  bert:
+    model_dir: data/models/hf/bert-base-uncased   # frozen; never MiniLM
+    cache_dir: data/cache/bert                    # raw embeddings by text hash (leak-free)
+
+classifiers:
+  main: [logreg, random_forest, svc]
+  logreg: {class_weight: balanced, grid: {C: [0.1, 1.0, 10.0]}}
+  random_forest: {n_estimators: 500, grid: {max_features: [sqrt, 0.3], min_samples_leaf: [1, 3]}}
+  svc:
+    grid:
+      - {kernel: [linear], C: [0.1, 1.0, 10.0]}
+      - {kernel: [rbf], C: [1.0, 10.0], gamma: [scale]}
+
+controls:
+  shuffled_labels: {representation: tfidf, algorithm: logreg}
+  keyword_rules:
+    # A hand-written rule baseline: a role is predicted when any keyword appears. DRAFT: the
+    # keywords must match the role families in the annotation config and be reviewed by faculty.
+    min_hits: 1
+    keywords:
+      backend: [node.js, express, express.js, spring boot, django, flask, fastapi, rest api, rest apis, microservices, postgresql, mysql, mongodb, backend]
+      web_frontend: [react, react.js, reactjs, next.js, angular, html, css, tailwind, javascript, typescript, frontend]
+      data_ml: [machine learning, deep learning, tensorflow, scikit-learn, pandas, numpy, nlp, computer vision, opencv, data analysis]
+      cloud_devops: [docker, kubernetes, aws, azure, google cloud, ci/cd, jenkins, github actions, devops, terraform]
+      embedded_iot: [embedded c, arduino, esp32, 8051, microcontroller, iot, verilog, raspberry pi, sensor, plc]
+      mobile: [android, flutter, react native, kotlin, swift, ios, mobile app, android studio]
+
+bootstrap:
+  samples: 1000
+
+learning_curve:
+  fractions: [0.25, 0.5, 0.75, 1.0]         # share of each outer training fold (whole groups)
+  repeats: 1
+  cells: [[tfidf, logreg], best]            # "best" = the best main cell of the multilabel task

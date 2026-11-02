@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:campus:schema:fit-ratings:1",
+  "title": "Human fit ratings of résumé-posting pairs (similarity validation)",
+  "description": "Data file of a registered dataset (data/datasets/fit_ratings/, manifest dataset.json with synthetic false). Raters are faculty or placement-cell members who read the masked résumé and the real posting and rate fit on 1 to 5 without seeing any system score. Each pair should be rated by at least three raters. resume_id and posting_id are the ids used in similarity_results (export with `make similarity-export`).",
+  "type": "object",
+  "required": ["synthetic", "scale", "guidelines_version", "ratings"],
+  "additionalProperties": false,
+  "properties": {
+    "synthetic": {"const": false},
+    "scale": {
+      "type": "object",
+      "required": ["min", "max", "labels"],
+      "properties": {
+        "min": {"const": 1},
+        "max": {"const": 5},
+        "labels": {
+          "type": "object",
+          "description": "Anchor text shown to raters, e.g. 1 = clearly unsuitable ... 5 = strong fit",
+          "patternProperties": {"^[1-5]$": {"type": "string", "minLength": 1}},
+          "additionalProperties": false
+        }
+      }
+    },
+    "guidelines_version": {"type": "string", "minLength": 1},
+    "ratings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["resume_id", "posting_id", "rater_id", "rating"],
+        "additionalProperties": false,
+        "properties": {
+          "resume_id": {"type": "string", "minLength": 1},
+          "posting_id": {"type": "string", "minLength": 1, "description": "posting version id"},
+          "rater_id": {"type": "string", "minLength": 1, "description": "pseudonymous rater code, not a name"},
+          "rating": {"type": "integer", "minimum": 1, "maximum": 5},
+          "rated_at": {"type": "string", "format": "date"},
+          "note": {"type": "string", "maxLength": 500}
+        }
+      }
+    }
+  }
+}

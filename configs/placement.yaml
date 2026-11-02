@@ -1,0 +1,70 @@
+# Placement prediction (docs/placement.md, docs/architecture.md "Placement prediction methodology").
+# Train: python -m ml.placement.train --config configs/placement.yaml   (or: make placement-train)
+
+task: placement_selection
+dataset: data/datasets/placement_applications   # make placement-dataset registers it here
+output_dir: results/placement
+seed: 20261031
+
+# The label-volume gate. Probabilities are served only when all three hold (CLAUDE.md rule 6).
+gate:
+  min_positives_overall: 150
+  min_positives_holdout: 30
+  min_positives_per_predictor: 10
+
+# Every model input. available: pre_drive is required (the leakage audit fails otherwise).
+features:
+  numeric:
+    # Academic values as stated on the résumé (unverified): the résumé's education profile item.
+    cgpa: {group: academics, available: pre_drive, source: résumé education item, 10-point scale}
+    tenth_percentage: {group: academics, available: pre_drive, source: résumé education item}
+    twelfth_percentage: {group: academics, available: pre_drive, source: résumé education item}
+    entrance_percentile: {group: academics, available: pre_drive, source: résumé education item}
+    n_projects: {group: experience, available: pre_drive, source: résumé snapshot profile items}
+    n_internships: {group: experience, available: pre_drive, source: résumé snapshot profile items}
+    internship_months: {group: experience, available: pre_drive, source: résumé snapshot profile items}
+    n_certifications: {group: experience, available: pre_drive, source: résumé snapshot profile items}
+    coding_evidence: {group: coding, available: pre_drive, source: coding-platform and repository mentions in the snapshot text}
+    skill_coverage: {group: similarity, available: pre_drive, source: similarity_results coverage on the snapshot}
+    lexical_similarity: {group: similarity, available: pre_drive, source: similarity_results TF-IDF cosine}
+    semantic_similarity: {group: similarity, available: pre_drive, source: similarity_results BERT cosine}
+  categorical:
+    branch: {group: academics, available: pre_drive, source: résumé education item}
+    role_family: {group: posting, available: pre_drive, source: job_postings.role_family}
+
+# Never model inputs (CLAUDE.md rule 4 and the architecture): the audit fails if one appears.
+excluded_features: [gender, category, caste, region, religion, disability, name, student_name,
+  email, phone, college, institution, city, address, date_of_birth, age]
+
+ablation:
+  drop_group: similarity      # with vs without these features, identical folds
+
+leakage_audit:
+  offer_words: [offer letter, offered, selected at, selected for, placed at, placed in,
+    got placed, joining date, joined as, ctc, lpa, package of, stipend of, letter of intent]
+
+cv:
+  outer_folds: 5
+  inner_folds: 3
+  n_jobs: 1
+
+calibration:
+  method: sigmoid            # Platt; "isotonic" needs many positives per fold
+threshold:
+  objective: f1              # chosen on out-of-fold validation predictions, never on the hold-out
+
+models:
+  logreg: {grid: {C: [0.01, 0.1, 1.0, 10.0]}}
+  random_forest: {n_estimators: 500, grid: {max_depth: [null, 6], min_samples_leaf: [1, 5]}}
+  xgboost: {grid: {max_depth: [2, 4], learning_rate: [0.05, 0.1], n_estimators: [200, 400]}}
+  smote_nc_logreg: {enabled: true, k_neighbors: 5, grid: {C: [0.1, 1.0]}}   # experimental arm
+
+bootstrap:
+  samples: 1000              # metric intervals over students in the hold-out
+  prediction_models: 50      # bootstrap replicates of the chosen model, for per-prediction intervals
+
+# Shown with every probability. To be confirmed with the placement office.
+bands: {low_below: 0.15, high_from: 0.40}
+
+# The readiness score (served while the gate is not passed) uses fixed, published weights that
+# live in ml/placement/readiness.py (READINESS_WEIGHTS), because the api computes it.

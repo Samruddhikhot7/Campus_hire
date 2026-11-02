@@ -1,0 +1,19 @@
+Ada Fixturova
+ada.fixturova@example.com | +91 90000 00001 | linkedin.com/in/ada-fixturova
+
+B.Tech in Computer Engineering, Fixture Institute of Technology, 2021 - 2025
+CGPA: 8.1
+
+Python, SQL, React
+
+Fixture Tracker | Python, Flask
+• Built a FIXTURE demo tracker. github.com/adafixturova/tracker
+
+Software Intern, Fixture Labs Pvt Ltd, Jun 2024 - Aug 2024
+• Wrote FIXTURE unit tests.
+
+FIXTURE Cloud Basics - Coursera, 2023
+
+Finalist, FIXTURE Hackathon 2024
+
+FIXTURE: hand-written test file, not a real person.

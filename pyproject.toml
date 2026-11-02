@@ -1,0 +1,152 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "campus-placement"
+version = "0.1.0"
+description = "AI Campus Placement System (final-year engineering project)"
+requires-python = ">=3.11"
+# Runtime dependencies of the api and worker images.
+dependencies = [
+    "fastapi~=0.162.0",
+    "uvicorn~=0.54.0",
+    "pydantic~=2.14",
+    "pydantic-settings~=2.16",
+    "sqlalchemy~=2.1.6",
+    "alembic~=1.20",
+    "psycopg[binary]~=3.3",
+    "redis~=8.1",
+    "rq~=3.0",
+    "python-multipart~=0.0.32",
+]
+
+[project.optional-dependencies]
+# The ml-service image installs only this group (ML libraries are added per task).
+# Tesseract itself is a system package (apt: tesseract-ocr), used through PyMuPDF.
+ml-service = [
+    "fastapi~=0.162.0",
+    "uvicorn~=0.54.0",
+    "pydantic~=2.14",
+    "pymupdf~=1.28.2",
+    "pdfplumber~=0.11.10",
+    "python-docx~=1.2",
+    "spacy~=3.8.18",
+    "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+    "rapidfuzz~=3.14",
+    # Similarity (ml/similarity). torch must be the CPU build: install it first from
+    # https://download.pytorch.org/whl/cpu (make install, ml.Dockerfile and CI do this).
+    "numpy~=2.4",  # 2.5 needs Python 3.12; the images run 3.11
+    "scipy~=1.17",
+    "scikit-learn~=1.9.1",
+    "torch~=2.15.0",
+    "transformers~=5.22.1",
+    # Serving promoted placement models (ml/placement/serve.py); same build as training.
+    "xgboost-cpu>=3.2.0,<3.5",
+    # Explanations (ml/explain): section SHAP, LinearExplainer, TreeExplainer.
+    "shap~=0.54.1",
+]
+# Offline model training (placement, role study). Not installed in the api or ml-service images.
+ml-train = [
+    "scikit-learn~=1.9.1",
+    # CPU build (5 MB instead of 130 MB). 3.3+ needs Python 3.12; the 3.11 images get 3.2.0.
+    "xgboost-cpu>=3.2.0,<3.5",
+    # Role study (ml/role_study): pretrained Word2Vec through gensim; configs are YAML.
+    "gensim~=4.4.0",
+    "pyyaml~=6.0",
+    # Explainer bundles (ml/explain/build.py).
+    "shap~=0.54.1",
+]
+dev = [
+    "ruff==0.17.3",
+    "mypy==2.4.1",
+    "pytest~=9.2",
+    "httpx2~=2.16",
+    "pre-commit~=4.7",
+]
+
+[tool.setuptools.packages.find]
+where = ["backend", "."]
+include = ["app*", "ml*"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["frontend", "backend/alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "RUF", "N", "C4", "PT"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603"]
+"infra/hooks/**" = ["S603", "S607"]
+# Résumé text uses en dashes, curly quotes and odd spaces; the parser must match them.
+"ml/parsing/**" = ["RUF001"]
+"ml/curation/**" = ["RUF001", "RUF002"]
+"tests/test_parsing_*.py" = ["RUF001"]
+"tests/test_college_import.py" = ["RUF001"]
+# sklearn convention: X (features) and Y (label matrix).
+"ml/role_study/**" = ["N803", "N806", "RUF001"]
+"ml/placement/**" = ["N803", "N806", "RUF001"]
+"ml/placement_study/**" = ["N803", "N806", "RUF001"]
+"ml/explain/**" = ["N803", "N806", "RUF001"]
+"tests/test_explain*.py" = ["N803", "N806", "RUF001"]
+"ml/data/**" = ["RUF001"]
+"tests/test_placement_study*.py" = ["N803", "N806", "RUF001"]
+"tests/test_placement*.py" = ["N803", "N806"]
+"tests/test_role_study.py" = ["N803", "N806"]
+# Shares the postings tests' fixtures by importing them.
+"tests/test_annotations_api.py" = ["F811"]
+"tests/test_predictions_api.py" = ["F811"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "ml"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "backend"
+files = ["backend/app", "ml", "tests", "infra/hooks"]
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+warn_unused_configs = true
+warn_redundant_casts = true
+ignore_missing_imports = false
+
+# Strict on the backend application (per-module equivalent of --strict).
+[[tool.mypy.overrides]]
+module = ["app", "app.*"]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
+
+[[tool.mypy.overrides]]
+module = ["rq", "rq.*", "docx", "docx.*", "pdfplumber", "pdfplumber.*", "sklearn", "sklearn.*", "xgboost", "xgboost.*", "joblib", "scipy", "scipy.*", "gensim", "gensim.*", "yaml", "shap"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["backend", "."]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = [
+    "integration: needs live postgres and redis (set RUN_INTEGRATION=1)",
+]
+filterwarnings = [
+    "error",
+    # SVC(probability=True) is what the studies specify; deprecated in scikit-learn 1.9, removed
+    # in 1.11 (the pin is ~=1.9.1). Revisit before upgrading (docs/placement_study.md).
+    "ignore:The `probability` parameter was deprecated:FutureWarning",
+]

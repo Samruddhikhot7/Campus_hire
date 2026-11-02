@@ -1,0 +1,128 @@
+{
+ "data_provenance": "synthetic",
+ "banner": "SIMULATION: synthetic data, labels are simulated, not real placements",
+ "arm": "shuffled__tfidf__logreg",
+ "kind": "control",
+ "representation": "tfidf",
+ "classifier": "logreg",
+ "params": {
+  "FIXTURE": true
+ },
+ "search": [],
+ "grid_edge_warnings": [],
+ "threshold": 0.6263637954281263,
+ "threshold_rule": "maximises F1 on validation (scenario a)",
+ "validation": {
+  "n": 120,
+  "n_positives": 12,
+  "placed_rate": 0.1,
+  "pr_auc": 0.2985379771789937,
+  "roc_auc": 0.6720679012345679,
+  "brier": 0.09365236039359587,
+  "threshold": 0.6263637954281263,
+  "f1": 0.2857142857142857,
+  "precision": 1.0,
+  "recall": 0.16666666666666666,
+  "balanced_accuracy": 0.5833333333333334,
+  "mcc": 0.39056673294247163,
+  "accuracy": 0.9166666666666666,
+  "accuracy_all_not_placed": 0.9,
+  "tp": 2.0,
+  "fp": 0.0,
+  "fn": 10.0,
+  "tn": 108.0,
+  "pr_auc_bootstrap_se": 0.11481186716306901
+ },
+ "test": {
+  "a": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.09673593364176125,
+   "roc_auc": 0.4696180555555556,
+   "brier": 0.11465021374332278,
+   "threshold": 0.6263637954281263,
+   "f1": 0.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "balanced_accuracy": 0.4965277777777778,
+   "mcc": -0.02643505285727147,
+   "accuracy": 0.89375,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 0.0,
+   "fp": 1.0,
+   "fn": 16.0,
+   "tn": 143.0,
+   "ci95": {
+    "pr_auc": [
+     0.0571434279691342,
+     0.17287754456984966
+    ],
+    "roc_auc": [
+     0.31847845909197015,
+     0.590367235705471
+    ],
+    "brier": [
+     0.08504010510646468,
+     0.15385864862614004
+    ],
+    "f1": [
+     0.0,
+     0.0
+    ],
+    "precision": [
+     0.0,
+     0.0
+    ],
+    "recall": [
+     0.0,
+     0.0
+    ],
+    "balanced_accuracy": [
+     0.4893598024316109,
+     0.5
+    ],
+    "mcc": [
+     -0.05074322264362739,
+     0.0
+    ],
+    "accuracy": [
+     0.84375,
+     0.93125
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  }
+ },
+ "learning_curve": [],
+ "feature_dimension": 1200,
+ "diagnostics": {
+  "feature_dimension": 1200,
+  "tfidf_vocabulary": {
+   "features": 1200
+  },
+  "svd_explained_variance": {},
+  "pca_explained_variance": {},
+  "embedding_coverage": {}
+ },
+ "model_size_bytes": 1210000,
+ "timings": {
+  "representation_fit_seconds": 12.0,
+  "classifier_fit_seconds": 0.6,
+  "inference_seconds_per_1000": 2.4
+ },
+ "seed": 20261101,
+ "environment": {
+  "python": "FIXTURE",
+  "platform": "FIXTURE",
+  "libraries": {
+   "scikit-learn": "FIXTURE",
+   "numpy": "FIXTURE"
+  }
+ },
+ "config_hash": "FIXTURE",
+ "finished_at": "2026-11-01T00:00:00+00:00"
+}

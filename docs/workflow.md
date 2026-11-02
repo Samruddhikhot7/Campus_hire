@@ -1,0 +1,146 @@
+# The application workflow
+
+How the seven steps of the app map to screens and endpoints. All paths are under `/api/v1`.
+
+| Step | Who | Screen | Endpoints |
+| --- | --- | --- | --- |
+| 1. Add or update a company and its job description | Admin editor | Admin › Companies and postings | `POST /postings`, `PUT /postings/{id}` (new version), `POST /postings/{id}/extract-skills` |
+| 2. Upload or update a résumé, confirm the profile | Student | Student › 1 and 2 | `POST /resumes`, `GET /jobs/{id}`, `GET`/`PATCH /resumes/{id}/profile` |
+| 3. Compare the résumé with the job description | Student | Student › 3 | `POST /matches`, `GET /matches/{id}` |
+| 4. Screen on the posting's threshold, then the outlook | Student | Student › 4 | `POST /predictions`, `GET /predictions/{id}` |
+| 5. Explain the outlook | Student | Student › 5 | `GET /predictions/{id}/explanation` |
+| 6. Skills to focus on and to improve | Student | Student › 6 | `GET /recommendations?resume_id=&posting_id=`, `POST /recommendations/{id}/progress` |
+| 7. Admin analysis | Admin | Admin › Placement models, College dataset | `GET /admin/placement-study`, `GET /admin/models/candidates`, `GET /admin/college-check` |
+
+Students see an open posting as soon as it is saved. Postings are entered as the company
+supplied them; the app never writes job descriptions.
+
+## Step 3: the match
+
+One combined score from 0 to 1 from three signals: skill coverage, TF-IDF cosine and BERT
+cosine ([similarity.md](similarity.md)). Every response lists the signals used and says
+whether the combination weights are validated.
+
+## Step 4: screening
+
+The placement office sets `match_threshold` (0 to 1) on each posting; the admin screen
+takes it as a percentage. `POST /predictions` makes a prediction only when the résumé's
+latest match against the posting's current version is at or above the threshold:
+
+| Situation | Answer |
+| --- | --- |
+| No match for the current version (none yet, or the posting was edited since) | 409 `match_required` |
+| No threshold set | 409 `match_threshold_not_set`: no default, nothing is predicted |
+| Score below the threshold | 409 `below_match_threshold` with `score`, `threshold`, `match_id` and `recommendations_url`. Nothing is stored |
+| Score at or above the threshold | The outlook: 200, or 202 while BERT runs ([placement_study.md](placement_study.md#serving)) |
+
+Below the threshold, the student sees the match breakdown and the recommendations instead.
+
+The outlook is the promoted serving cell (`tfidf_bert__random_forest`) when it is in
+production. Otherwise it is the indicative readiness score ([placement.md](placement.md)).
+
+**Scope note.** The serving model was trained on a simulated outcome for one company
+(UBS-style) and has no company features. Every answer it gives carries `scope_note`, which
+names the posting's company. The note says the output means overall profile strength learned
+from simulated outcomes, not that company's decision. The student screen shows the note under
+the simulation banner, and the explanation response repeats it.
+
+## Step 6: recommendations
+
+Method 1 (posting gap) and Method 2 (model what-if, asynchronous): see
+[recommend.md](recommend.md). Below the posting's threshold the response has status
+`below_threshold` and still lists the skills to focus on.
+
+## Step 7: admin analysis
+
+The admin dashboard's screens, roles and the 16 panels of the models page are described in
+[admin_dashboard.md](admin_dashboard.md).
+
+* **Placement models.** This screen shows:
+  * the serving model's registry record, gate and promotion checklist;
+  * every arm of the placement study, read from `results/placement_study/summary.json`
+    (mounted read-only into the api container). This covers the 12 cells, the reference arms
+    and the shuffled-label control.
+
+  For each arm it shows:
+  * validation PR-AUC ± bootstrap SE;
+  * test PR-AUC, ROC-AUC and F1 with 95% intervals;
+  * precision and recall at the validation-chosen threshold;
+  * accuracy beside the all-not-placed baseline;
+  * the number of positives and the ranks.
+
+  Every panel carries the simulation banner. The serving cell is described only by the
+  study's own statement (tied with the best arm, in the current results).
+* **College dataset.** This screen shows the import quality report of the real college export
+  (`make college-import`, `data/results/college_2026_import/quality_report.json`):
+  * record count;
+  * the label definition and its positives;
+  * the data gate;
+  * branch and year counts;
+  * quality flags.
+
+  Record ids are left out. It is `data_provenance: "real"`, shown on its own, and never
+  combined with the simulated results.
+
+## The analysis bundle (POST /analyses)
+
+One analysis covers one résumé version and one posting version (`app/services/analyses.py`,
+table `analyses`).
+
+* **Requirements.** It needs the student role, active consent (`POST /me/consents` for policy
+  `draft-1`) and a confirmed profile: every item and every skill. Otherwise the answer is 409
+  "confirm your profile first".
+* **Idempotent.** The same masked text with the same confirmed profile, against the same posting
+  version, returns the stored analysis (200). A new analysis answers 202 with a Location header.
+* **The job** runs on the `predict` queue:
+
+  | Stage | What it does | Statuses |
+  | --- | --- | --- |
+  | S1 profile | The confirmed profile | ready |
+  | S2 match | The three signals, the combined score, matched and missing skills; weights flagged "unvalidated" | ready |
+  | S3 gate | The score against the posting's threshold, or the configured default (`SIMILARITY_DEFAULT_THRESHOLD`, 0.5), flagged "default (unvalidated)" | ready |
+  | S4 predict | The serving model (BERT on the embeddings queue) | pending, ready, failed, skipped_below_threshold |
+  | S5 explain | `POST /analyses/{id}/explain`, or automatic with `EXPLAIN_AUTO=true` | waiting, available, pending, ready, not_available, skipped_below_threshold |
+  | S6 recommend | Method 1 at once, Method 2 on the recommend queue | ready, pending, below_threshold |
+
+* **Below the threshold** the bundle has `below_threshold: true` and the message "Not a close
+  match for this role yet…". It shows the match breakdown and Method 1 recommendations.
+* **Reading the result.** `GET /analyses/{id}` reads the live state of S4 to S6.
+  `GET /analyses/{id}/events` streams the stage statuses (server-sent events).
+* **scope_note.** "This outlook was trained on simulated outcomes for one company. For this
+  company it describes overall profile strength, not this company's decision." It is given
+  whenever the posting's company is not the registry's `trained_for_company` ("ubs_simulated").
+
+## Governance and conventions
+
+* **Visibility.** Students see a posting only when it is open, `visible_to_students`, not past
+  `valid_until`, and its company is active. It is read fresh on every request
+  (`Cache-Control: no-store`).
+* **Audit log.** Every company, posting, consent, model, override, import and real-data-check
+  write goes to `audit_log`. So does every view of one student, which also needs a stated
+  purpose (`X-Purpose`). Read it at `GET /admin/audit-log`.
+* **Promotion.** It needs the passing checklist and a second admin editor's
+  `POST /admin/models/{id}/approve`.
+* **Admin routes:**
+  * `/admin/overview` and `/admin/governance`;
+  * `/admin/students/{id}` (purpose required);
+  * `/admin/shortlist`: ranked by match then outlook, with a CSV export. Overrides at
+    `POST /admin/shortlist/overrides` need a reason;
+  * `/admin/jobs/dead-letter`.
+* **Conventions:**
+  * pagination with `limit` and `offset`, and the total in `X-Total-Count`;
+  * problem+json errors (RFC 9457);
+  * `Idempotency-Key` on uploads;
+  * a per-user rate limit (`RATE_LIMIT_PER_MINUTE`, Redis);
+  * CORS limited to `CORS_ORIGINS`;
+  * request ids.
+* **Contract.** `make client` writes `docs/openapi.json` and `frontend/src/api/schema.ts`.
+* **ml-service.** It is internal only, and requires `X-Service-Key` (`ML_SERVICE_API_KEY`). The
+  serving model is pinned and warm-started (`SERVING_MODEL_URI`, `SERVING_MODEL_SHA256`). The
+  canonical routes are `/embed`, `/match`, `/predict`, `/explain` and `/recommend`.
+
+## Development sign-in
+
+Until authentication exists (module M9), the web app's development sign-in picks a role:
+`student`, `admin_editor` or `admin_viewer`. It sends the `X-Dev-*` headers and needs
+`DEV_AUTH_ENABLED=true`.

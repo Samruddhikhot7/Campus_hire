@@ -1,0 +1,9090 @@
+{
+ "components": {
+  "schemas": {
+   "AnalysisIn": {
+    "properties": {
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "resume_id",
+     "posting_id"
+    ],
+    "title": "AnalysisIn",
+    "type": "object"
+   },
+   "AnnotationConfig": {
+    "properties": {
+     "guidelines_version": {
+      "title": "Guidelines Version",
+      "type": "string"
+     },
+     "rating_scale": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Rating Scale",
+      "type": "object"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+     }
+    },
+    "required": [
+     "roles",
+     "guidelines_version",
+     "rating_scale"
+    ],
+    "title": "AnnotationConfig",
+    "type": "object"
+   },
+   "AnnotationIn": {
+    "properties": {
+     "label": {
+      "additionalProperties": true,
+      "description": "role_labels: {\"roles\": [...], \"primary\": role|null}; fit_rating: {\"rating\": 1-5}",
+      "title": "Label",
+      "type": "object"
+     },
+     "posting_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "fit_rating only: the posting (its current version is rated)",
+      "title": "Posting Id"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     },
+     "task": {
+      "enum": [
+       "role_labels",
+       "fit_rating"
+      ],
+      "title": "Task",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task",
+     "resume_id",
+     "label"
+    ],
+    "title": "AnnotationIn",
+    "type": "object"
+   },
+   "AnnotationItem": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "external_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "External Ref"
+     },
+     "mine": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mine"
+     },
+     "n_annotators": {
+      "title": "N Annotators",
+      "type": "integer"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "resume_id",
+     "external_ref",
+     "created_at",
+     "n_annotators",
+     "mine"
+    ],
+    "title": "AnnotationItem",
+    "type": "object"
+   },
+   "AnnotationOut": {
+    "properties": {
+     "annotator_id": {
+      "format": "uuid",
+      "title": "Annotator Id",
+      "type": "string"
+     },
+     "guidelines_version": {
+      "title": "Guidelines Version",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "additionalProperties": true,
+      "title": "Label",
+      "type": "object"
+     },
+     "posting_version_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posting Version Id"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     },
+     "task": {
+      "title": "Task",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "task",
+     "resume_id",
+     "posting_version_id",
+     "annotator_id",
+     "label",
+     "guidelines_version",
+     "updated_at"
+    ],
+    "title": "AnnotationOut",
+    "type": "object"
+   },
+   "AnnotationResume": {
+    "properties": {
+     "external_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "External Ref"
+     },
+     "mine": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mine"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     },
+     "text_masked": {
+      "title": "Text Masked",
+      "type": "string"
+     }
+    },
+    "required": [
+     "resume_id",
+     "external_ref",
+     "text_masked",
+     "mine"
+    ],
+    "title": "AnnotationResume",
+    "type": "object"
+   },
+   "Body_import_feedback_api_v1_admin_feedback_import_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_import_feedback_api_v1_admin_feedback_import_post",
+    "type": "object"
+   },
+   "Body_import_skills_api_v1_admin_skills_import_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_import_skills_api_v1_admin_skills_import_post",
+    "type": "object"
+   },
+   "Body_upload_resume_api_v1_resumes_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_resume_api_v1_resumes_post",
+    "type": "object"
+   },
+   "CompanyIn": {
+    "properties": {
+     "active": {
+      "default": true,
+      "title": "Active",
+      "type": "boolean"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "CompanyIn",
+    "type": "object"
+   },
+   "ConsentIn": {
+    "properties": {
+     "granted": {
+      "title": "Granted",
+      "type": "boolean"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "granted",
+     "policy_version"
+    ],
+    "title": "ConsentIn",
+    "type": "object"
+   },
+   "Eligibility": {
+    "description": "Hard eligibility rules, applied as rules (never learned), against the academic values as\nstated on the r\u00e9sum\u00e9 (unverified). A rule the r\u00e9sum\u00e9 gives no value for is \"cannot check\".",
+    "properties": {
+     "branches": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Branches"
+     },
+     "graduation_years": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Graduation Years"
+     },
+     "min_cgpa": {
+      "anyOf": [
+       {
+        "maximum": 10.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "10-point scale",
+      "title": "Min Cgpa"
+     }
+    },
+    "title": "Eligibility",
+    "type": "object"
+   },
+   "ExperimentCell": {
+    "properties": {
+     "algorithm": {
+      "title": "Algorithm",
+      "type": "string"
+     },
+     "arm": {
+      "title": "Arm",
+      "type": "string"
+     },
+     "ci_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ci High"
+     },
+     "ci_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ci Low"
+     },
+     "mean": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mean"
+     },
+     "metric": {
+      "title": "Metric",
+      "type": "string"
+     },
+     "n_folds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N Folds"
+     },
+     "representation": {
+      "title": "Representation",
+      "type": "string"
+     },
+     "sd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sd"
+     },
+     "task": {
+      "title": "Task",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task",
+     "representation",
+     "algorithm",
+     "arm",
+     "metric",
+     "mean",
+     "sd",
+     "ci_low",
+     "ci_high",
+     "n_folds"
+    ],
+    "title": "ExperimentCell",
+    "type": "object"
+   },
+   "ExperimentRunOut": {
+    "properties": {
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/ExperimentCell"
+      },
+      "title": "Cells",
+      "type": "array"
+     },
+     "dataset_name": {
+      "title": "Dataset Name",
+      "type": "string"
+     },
+     "dataset_sha256": {
+      "title": "Dataset Sha256",
+      "type": "string"
+     },
+     "finished_at": {
+      "format": "date-time",
+      "title": "Finished At",
+      "type": "string"
+     },
+     "fold_scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fold Scheme"
+     },
+     "n_samples": {
+      "title": "N Samples",
+      "type": "integer"
+     },
+     "run_id": {
+      "format": "uuid",
+      "title": "Run Id",
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     },
+     "study": {
+      "title": "Study",
+      "type": "string"
+     },
+     "summary": {
+      "additionalProperties": true,
+      "title": "Summary",
+      "type": "object"
+     }
+    },
+    "required": [
+     "run_id",
+     "study",
+     "dataset_name",
+     "dataset_sha256",
+     "n_samples",
+     "fold_scheme",
+     "started_at",
+     "finished_at",
+     "summary",
+     "cells"
+    ],
+    "title": "ExperimentRunOut",
+    "type": "object"
+   },
+   "ExtractSkillsIn": {
+    "properties": {
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "text to extract from; defaults to the current description",
+      "title": "Text"
+     }
+    },
+    "title": "ExtractSkillsIn",
+    "type": "object"
+   },
+   "ExtractSkillsOut": {
+    "properties": {
+     "matcher_version": {
+      "title": "Matcher Version",
+      "type": "string"
+     },
+     "note": {
+      "default": "Proposals only: review and edit, then save them with PUT /postings/{id}.",
+      "title": "Note",
+      "type": "string"
+     },
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "proposals": {
+      "items": {
+       "$ref": "#/components/schemas/SkillProposal"
+      },
+      "title": "Proposals",
+      "type": "array"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "posting_id",
+     "version",
+     "taxonomy_version",
+     "matcher_version",
+     "proposals"
+    ],
+    "title": "ExtractSkillsOut",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "HealthResponse": {
+    "properties": {
+     "status": {
+      "const": "ok",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "HealthResponse",
+    "type": "object"
+   },
+   "JobOut": {
+    "properties": {
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "entity": {
+      "title": "Entity",
+      "type": "string"
+     },
+     "entity_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Id"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "queued_at": {
+      "format": "date-time",
+      "title": "Queued At",
+      "type": "string"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "type",
+     "entity",
+     "entity_id",
+     "status",
+     "attempts",
+     "error",
+     "queued_at",
+     "started_at",
+     "finished_at"
+    ],
+    "title": "JobOut",
+    "type": "object"
+   },
+   "MatchAccepted": {
+    "properties": {
+     "job_id": {
+      "format": "uuid",
+      "title": "Job Id",
+      "type": "string"
+     },
+     "job_url": {
+      "title": "Job Url",
+      "type": "string"
+     },
+     "match_id": {
+      "format": "uuid",
+      "title": "Match Id",
+      "type": "string"
+     },
+     "match_url": {
+      "title": "Match Url",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "match_id",
+     "job_id",
+     "status",
+     "match_url",
+     "job_url"
+    ],
+    "title": "MatchAccepted",
+    "type": "object"
+   },
+   "MatchIn": {
+    "properties": {
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "resume_id",
+     "posting_id"
+    ],
+    "title": "MatchIn",
+    "type": "object"
+   },
+   "MatchOut": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "data_gate_status": {
+      "default": "not_applicable",
+      "title": "Data Gate Status",
+      "type": "string"
+     },
+     "data_provenance": {
+      "default": "not_applicable",
+      "title": "Data Provenance",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "match_id": {
+      "format": "uuid",
+      "title": "Match Id",
+      "type": "string"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Method"
+     },
+     "model_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Version"
+     },
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "posting_version_id": {
+      "format": "uuid",
+      "title": "Posting Version Id",
+      "type": "string"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "signals": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signals"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Version"
+     },
+     "weights": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weights"
+     },
+     "weights_validated": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weights Validated"
+     }
+    },
+    "required": [
+     "match_id",
+     "resume_id",
+     "posting_id",
+     "posting_version_id",
+     "status",
+     "error",
+     "method",
+     "model_version",
+     "weights_validated",
+     "score",
+     "signals",
+     "weights",
+     "taxonomy_version",
+     "created_at",
+     "finished_at"
+    ],
+    "title": "MatchOut",
+    "type": "object"
+   },
+   "OverrideIn": {
+    "properties": {
+     "action": {
+      "pattern": "^(include|exclude)$",
+      "title": "Action",
+      "type": "string"
+     },
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "student_id": {
+      "format": "uuid",
+      "title": "Student Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "posting_id",
+     "student_id",
+     "action",
+     "reason"
+    ],
+    "title": "OverrideIn",
+    "type": "object"
+   },
+   "PostingIn": {
+    "properties": {
+     "company": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "description": {
+      "description": "the real job description, as supplied",
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "drive_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drive Date"
+     },
+     "eligibility": {
+      "$ref": "#/components/schemas/Eligibility",
+      "default": {}
+     },
+     "match_threshold": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "combined match score (0 to 1) needed before a prediction is made; unset: the configured default, flagged unvalidated",
+      "title": "Match Threshold"
+     },
+     "role_family": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Family"
+     },
+     "skills": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PostingSkillIn"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "status": {
+      "default": "open",
+      "enum": [
+       "open",
+       "closed",
+       "archived"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "valid_until": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid Until"
+     },
+     "visible_to_students": {
+      "default": true,
+      "title": "Visible To Students",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company",
+     "title",
+     "description"
+    ],
+    "title": "PostingIn",
+    "type": "object"
+   },
+   "PostingOut": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "title": "Created By",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "drive_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drive Date"
+     },
+     "eligibility": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Eligibility",
+      "type": "object"
+     },
+     "is_current": {
+      "title": "Is Current",
+      "type": "boolean"
+     },
+     "match_threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Match Threshold"
+     },
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "role_family": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Family"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/PostingSkillOut"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "valid_until": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid Until"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "version_id": {
+      "format": "uuid",
+      "title": "Version Id",
+      "type": "string"
+     },
+     "visible_to_students": {
+      "default": true,
+      "title": "Visible To Students",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "posting_id",
+     "version_id",
+     "version",
+     "is_current",
+     "company",
+     "title",
+     "description",
+     "role_family",
+     "drive_date",
+     "status",
+     "created_by",
+     "created_at",
+     "skills"
+    ],
+    "title": "PostingOut",
+    "type": "object"
+   },
+   "PostingSkillIn": {
+    "properties": {
+     "requirement_type": {
+      "default": "mandatory",
+      "enum": [
+       "mandatory",
+       "preferred"
+      ],
+      "title": "Requirement Type",
+      "type": "string"
+     },
+     "skill": {
+      "description": "canonical skill name",
+      "minLength": 1,
+      "title": "Skill",
+      "type": "string"
+     },
+     "weight": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "skill",
+     "weight"
+    ],
+    "title": "PostingSkillIn",
+    "type": "object"
+   },
+   "PostingSkillOut": {
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "requirement_type": {
+      "default": "mandatory",
+      "enum": [
+       "mandatory",
+       "preferred"
+      ],
+      "title": "Requirement Type",
+      "type": "string"
+     },
+     "skill": {
+      "description": "canonical skill name",
+      "minLength": 1,
+      "title": "Skill",
+      "type": "string"
+     },
+     "weight": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "skill",
+     "weight",
+     "category"
+    ],
+    "title": "PostingSkillOut",
+    "type": "object"
+   },
+   "PostingSummary": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "drive_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drive Date"
+     },
+     "match_threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Match Threshold"
+     },
+     "n_skills": {
+      "title": "N Skills",
+      "type": "integer"
+     },
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "role_family": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Family"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "valid_until": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid Until"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "visible_to_students": {
+      "default": true,
+      "title": "Visible To Students",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "posting_id",
+     "version",
+     "company",
+     "title",
+     "role_family",
+     "drive_date",
+     "status",
+     "n_skills"
+    ],
+    "title": "PostingSummary",
+    "type": "object"
+   },
+   "PostingUpdate": {
+    "properties": {
+     "base_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "version being edited; 409 if it is no longer current",
+      "title": "Base Version"
+     },
+     "company": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "description": {
+      "description": "the real job description, as supplied",
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "drive_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drive Date"
+     },
+     "eligibility": {
+      "$ref": "#/components/schemas/Eligibility",
+      "default": {}
+     },
+     "match_threshold": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "combined match score (0 to 1) needed before a prediction is made; unset: the configured default, flagged unvalidated",
+      "title": "Match Threshold"
+     },
+     "role_family": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Family"
+     },
+     "skills": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PostingSkillIn"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "status": {
+      "default": "open",
+      "enum": [
+       "open",
+       "closed",
+       "archived"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "valid_until": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid Until"
+     },
+     "visible_to_students": {
+      "default": true,
+      "title": "Visible To Students",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company",
+     "title",
+     "description"
+    ],
+    "title": "PostingUpdate",
+    "type": "object"
+   },
+   "PredictionIn": {
+    "properties": {
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "resume_id",
+     "posting_id"
+    ],
+    "title": "PredictionIn",
+    "type": "object"
+   },
+   "ProfileItemOut": {
+    "properties": {
+     "confidence": {
+      "title": "Confidence",
+      "type": "number"
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "confirmed_by_student": {
+      "title": "Confirmed By Student",
+      "type": "boolean"
+     },
+     "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+     },
+     "flagged": {
+      "title": "Flagged",
+      "type": "boolean"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "item_type": {
+      "title": "Item Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "item_type",
+     "data",
+     "confidence",
+     "flagged",
+     "confirmed_by_student",
+     "confirmed_at"
+    ],
+    "title": "ProfileItemOut",
+    "type": "object"
+   },
+   "ProfileItemPatch": {
+    "additionalProperties": false,
+    "description": "Confirm or edit one item. Listing an item, even with no field changes, confirms it.\n\n`id` omitted: a new item the student adds (item_type and fields required).\n`fields`: field name -> new value; null removes the field.",
+    "properties": {
+     "fields": {
+      "additionalProperties": true,
+      "title": "Fields",
+      "type": "object"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "item_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "education",
+         "project",
+         "internship",
+         "certification",
+         "achievement"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Type"
+     },
+     "remove": {
+      "default": false,
+      "title": "Remove",
+      "type": "boolean"
+     }
+    },
+    "title": "ProfileItemPatch",
+    "type": "object"
+   },
+   "ProfileOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ProfileItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "parse_status": {
+      "title": "Parse Status",
+      "type": "string"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     },
+     "skills": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ProfileSkillOut"
+      },
+      "title": "Skills",
+      "type": "array"
+     }
+    },
+    "required": [
+     "resume_id",
+     "parse_status",
+     "items"
+    ],
+    "title": "ProfileOut",
+    "type": "object"
+   },
+   "ProfilePatch": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ProfileItemPatch"
+      },
+      "maxItems": 200,
+      "title": "Items",
+      "type": "array"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/ProfileSkillPatch"
+      },
+      "maxItems": 200,
+      "title": "Skills",
+      "type": "array"
+     }
+    },
+    "title": "ProfilePatch",
+    "type": "object"
+   },
+   "ProfileSkillOut": {
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "confirmed_by_student": {
+      "title": "Confirmed By Student",
+      "type": "boolean"
+     },
+     "evidence_span": {
+      "title": "Evidence Span",
+      "type": "string"
+     },
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "skill",
+     "category",
+     "source",
+     "evidence_span",
+     "confirmed_by_student",
+     "confirmed_at"
+    ],
+    "title": "ProfileSkillOut",
+    "type": "object"
+   },
+   "ProfileSkillPatch": {
+    "additionalProperties": false,
+    "description": "Confirm, add or remove one skill. Listing a skill confirms it; a canonical taxonomy skill\nthe r\u00e9sum\u00e9 does not show is added (source \"student\") and confirmed.",
+    "properties": {
+     "remove": {
+      "default": false,
+      "title": "Remove",
+      "type": "boolean"
+     },
+     "skill": {
+      "description": "canonical taxonomy name",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Skill",
+      "type": "string"
+     }
+    },
+    "required": [
+     "skill"
+    ],
+    "title": "ProfileSkillPatch",
+    "type": "object"
+   },
+   "ProgressIn": {
+    "properties": {
+     "done": {
+      "default": true,
+      "title": "Done",
+      "type": "boolean"
+     },
+     "skill": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Skill",
+      "type": "string"
+     }
+    },
+    "required": [
+     "skill"
+    ],
+    "title": "ProgressIn",
+    "type": "object"
+   },
+   "ReadinessResponse": {
+    "properties": {
+     "checks": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Checks",
+      "type": "object"
+     },
+     "status": {
+      "enum": [
+       "ready",
+       "not_ready"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "checks"
+    ],
+    "title": "ReadinessResponse",
+    "type": "object"
+   },
+   "ResumeDetail": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "extraction_method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extraction Method"
+     },
+     "file_type": {
+      "title": "File Type",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "parse_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parse Error"
+     },
+     "parse_status": {
+      "title": "Parse Status",
+      "type": "string"
+     },
+     "parse_warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Parse Warnings",
+      "type": "array"
+     },
+     "parser_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parser Version"
+     },
+     "sections": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SectionOut"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     },
+     "snapshot_date": {
+      "format": "date",
+      "title": "Snapshot Date",
+      "type": "string"
+     },
+     "text_masked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text Masked"
+     }
+    },
+    "required": [
+     "id",
+     "file_type",
+     "size_bytes",
+     "sha256",
+     "snapshot_date",
+     "parse_status",
+     "parse_error",
+     "parse_warnings",
+     "parser_version",
+     "created_at"
+    ],
+    "title": "ResumeDetail",
+    "type": "object"
+   },
+   "ResumeOut": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "file_type": {
+      "title": "File Type",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "parse_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parse Error"
+     },
+     "parse_status": {
+      "title": "Parse Status",
+      "type": "string"
+     },
+     "parse_warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Parse Warnings",
+      "type": "array"
+     },
+     "parser_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parser Version"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     },
+     "snapshot_date": {
+      "format": "date",
+      "title": "Snapshot Date",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "file_type",
+     "size_bytes",
+     "sha256",
+     "snapshot_date",
+     "parse_status",
+     "parse_error",
+     "parse_warnings",
+     "parser_version",
+     "created_at"
+    ],
+    "title": "ResumeOut",
+    "type": "object"
+   },
+   "SectionOut": {
+    "properties": {
+     "confidence": {
+      "title": "Confidence",
+      "type": "number"
+     },
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "section_type": {
+      "title": "Section Type",
+      "type": "string"
+     },
+     "span_end": {
+      "title": "Span End",
+      "type": "integer"
+     },
+     "span_start": {
+      "title": "Span Start",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section_type",
+     "text",
+     "span_start",
+     "span_end",
+     "confidence",
+     "method"
+    ],
+    "title": "SectionOut",
+    "type": "object"
+   },
+   "SkillOut": {
+    "properties": {
+     "aliases": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Aliases",
+      "type": "array"
+     },
+     "canonical_name": {
+      "title": "Canonical Name",
+      "type": "string"
+     },
+     "case_sensitive": {
+      "title": "Case Sensitive",
+      "type": "boolean"
+     },
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "prerequisites": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Prerequisites",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "canonical_name",
+     "category",
+     "aliases",
+     "case_sensitive"
+    ],
+    "title": "SkillOut",
+    "type": "object"
+   },
+   "SkillProposal": {
+    "properties": {
+     "confidence": {
+      "title": "Confidence",
+      "type": "number"
+     },
+     "evidence": {
+      "title": "Evidence",
+      "type": "string"
+     },
+     "match_type": {
+      "title": "Match Type",
+      "type": "string"
+     },
+     "requirement_type": {
+      "enum": [
+       "mandatory",
+       "preferred"
+      ],
+      "title": "Requirement Type",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "surface": {
+      "title": "Surface",
+      "type": "string"
+     },
+     "weight": {
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "skill",
+     "requirement_type",
+     "weight",
+     "evidence",
+     "surface",
+     "match_type",
+     "confidence",
+     "section"
+    ],
+    "title": "SkillProposal",
+    "type": "object"
+   },
+   "StudyRunIn": {
+    "properties": {
+     "provenance": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provenance"
+     }
+    },
+    "title": "StudyRunIn",
+    "type": "object"
+   },
+   "TaxonomyImportOut": {
+    "properties": {
+     "created": {
+      "title": "Created",
+      "type": "integer"
+     },
+     "kept_not_in_file": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Kept Not In File",
+      "type": "array"
+     },
+     "skills": {
+      "title": "Skills",
+      "type": "integer"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+     },
+     "updated": {
+      "title": "Updated",
+      "type": "integer"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "skills",
+     "created",
+     "updated",
+     "unchanged",
+     "kept_not_in_file"
+    ],
+    "title": "TaxonomyImportOut",
+    "type": "object"
+   },
+   "UploadAccepted": {
+    "properties": {
+     "events_url": {
+      "title": "Events Url",
+      "type": "string"
+     },
+     "job_id": {
+      "format": "uuid",
+      "title": "Job Id",
+      "type": "string"
+     },
+     "job_url": {
+      "title": "Job Url",
+      "type": "string"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "resume_id",
+     "job_id",
+     "status",
+     "job_url",
+     "events_url"
+    ],
+    "title": "UploadAccepted",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "campus-placement-api",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/admin/annotations": {
+   "post": {
+    "operationId": "save_annotation_api_v1_admin_annotations_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnnotationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnnotationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Annotation",
+    "tags": [
+     "annotations"
+    ]
+   }
+  },
+  "/api/v1/admin/annotations/agreement": {
+   "get": {
+    "description": "Cohen's kappa per role, Krippendorff's alpha for ratings, and the disagreement flags.",
+    "operationId": "agreement_api_v1_admin_annotations_agreement_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Agreement Api V1 Admin Annotations Agreement Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Agreement",
+    "tags": [
+     "annotations"
+    ]
+   }
+  },
+  "/api/v1/admin/annotations/config": {
+   "get": {
+    "operationId": "annotation_config_api_v1_admin_annotations_config_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnnotationConfig"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Annotation Config",
+    "tags": [
+     "annotations"
+    ]
+   }
+  },
+  "/api/v1/admin/annotations/resumes": {
+   "get": {
+    "description": "Parsed r\u00e9sum\u00e9s to annotate, with the caller's own label (if any).",
+    "operationId": "list_items_api_v1_admin_annotations_resumes_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "task",
+      "required": false,
+      "schema": {
+       "default": "role_labels",
+       "pattern": "^(role_labels|fit_rating)$",
+       "title": "Task",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "posting_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Posting Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AnnotationItem"
+         },
+         "title": "Response List Items Api V1 Admin Annotations Resumes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Items",
+    "tags": [
+     "annotations"
+    ]
+   }
+  },
+  "/api/v1/admin/annotations/resumes/{resume_id}": {
+   "get": {
+    "operationId": "get_item_api_v1_admin_annotations_resumes__resume_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "task",
+      "required": false,
+      "schema": {
+       "default": "role_labels",
+       "pattern": "^(role_labels|fit_rating)$",
+       "title": "Task",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "posting_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Posting Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnnotationResume"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Item",
+    "tags": [
+     "annotations"
+    ]
+   }
+  },
+  "/api/v1/admin/audit-log": {
+   "get": {
+    "operationId": "audit_log_api_v1_admin_audit_log_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "action",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Action"
+      }
+     },
+     {
+      "in": "query",
+      "name": "entity",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Entity"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Audit Log Api V1 Admin Audit Log Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Audit Log",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/college-check": {
+   "get": {
+    "operationId": "college_check_api_v1_admin_college_check_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response College Check Api V1 Admin College Check Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "College Check",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/experiments": {
+   "get": {
+    "operationId": "list_runs_api_v1_admin_experiments_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ExperimentRunOut"
+         },
+         "title": "Response List Runs Api V1 Admin Experiments Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Runs",
+    "tags": [
+     "experiments"
+    ]
+   }
+  },
+  "/api/v1/admin/experiments/{run_id}": {
+   "get": {
+    "operationId": "get_run_api_v1_admin_experiments__run_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExperimentRunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run",
+    "tags": [
+     "experiments"
+    ]
+   }
+  },
+  "/api/v1/admin/feedback/analytics": {
+   "get": {
+    "operationId": "feedback_analytics_api_v1_admin_feedback_analytics_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Feedback Analytics Api V1 Admin Feedback Analytics Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Feedback Analytics",
+    "tags": [
+     "feedback"
+    ]
+   }
+  },
+  "/api/v1/admin/feedback/import": {
+   "post": {
+    "operationId": "import_feedback_api_v1_admin_feedback_import_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_import_feedback_api_v1_admin_feedback_import_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Import Feedback Api V1 Admin Feedback Import Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Feedback",
+    "tags": [
+     "feedback"
+    ]
+   }
+  },
+  "/api/v1/admin/governance": {
+   "get": {
+    "operationId": "governance_api_v1_admin_governance_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Governance Api V1 Admin Governance Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Governance",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/jobs/dead-letter": {
+   "get": {
+    "description": "Jobs that failed their last retry: the job status table, and RQ's failed registries.",
+    "operationId": "dead_letter_api_v1_admin_jobs_dead_letter_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Dead Letter Api V1 Admin Jobs Dead Letter Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dead Letter",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/models": {
+   "get": {
+    "operationId": "list_models_api_v1_admin_models_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Models Api V1 Admin Models Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Models",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/admin/models/candidates": {
+   "get": {
+    "description": "The \"Chosen model\" panel: only the serving cell (candidate or production), newest first.",
+    "operationId": "list_candidates_api_v1_admin_models_candidates_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Candidates Api V1 Admin Models Candidates Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Candidates",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/admin/models/{model_id}": {
+   "get": {
+    "operationId": "get_model_api_v1_admin_models__model_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Model Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Model Api V1 Admin Models  Model Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Model",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/admin/models/{model_id}/approve": {
+   "post": {
+    "description": "The second approver: an admin editor other than the one who will promote.",
+    "operationId": "approve_model_api_v1_admin_models__model_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Model Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Approve Model Api V1 Admin Models  Model Id  Approve Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Model",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/admin/models/{model_id}/promote": {
+   "post": {
+    "description": "Needs the passing checklist and an approval by another admin editor.",
+    "operationId": "promote_model_api_v1_admin_models__model_id__promote_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Model Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Promote Model Api V1 Admin Models  Model Id  Promote Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Promote Model",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/admin/operations": {
+   "get": {
+    "description": "Job queue, parser failures, job latency and drift indicators (ids and codes only).",
+    "operationId": "operations_api_v1_admin_operations_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Operations Api V1 Admin Operations Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Operations",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/overview": {
+   "get": {
+    "description": "Cohort counts. Filters: batch (graduation year from the verified college record) and\ncompany. No sensitive attribute is collected, so none can be a filter.",
+    "operationId": "overview_api_v1_admin_overview_get",
+    "parameters": [
+     {
+      "description": "graduation year (verified record)",
+      "in": "query",
+      "name": "batch",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "graduation year (verified record)",
+       "title": "Batch"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Overview Api V1 Admin Overview Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Overview",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/placement-study": {
+   "get": {
+    "operationId": "placement_study_api_v1_admin_placement_study_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Placement Study Api V1 Admin Placement Study Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Placement Study",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/placement-study/cells/{cell}": {
+   "get": {
+    "operationId": "placement_study_cell_api_v1_admin_placement_study_cells__cell__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cell",
+      "required": true,
+      "schema": {
+       "title": "Cell",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Placement Study Cell Api V1 Admin Placement Study Cells  Cell  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Placement Study Cell",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/placement-study/compare": {
+   "get": {
+    "operationId": "placement_study_compare_api_v1_admin_placement_study_compare_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "a",
+      "required": true,
+      "schema": {
+       "title": "A",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "b",
+      "required": true,
+      "schema": {
+       "title": "B",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Placement Study Compare Api V1 Admin Placement Study Compare Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Placement Study Compare",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/placement-study/compare-matrix": {
+   "get": {
+    "operationId": "placement_study_matrix_api_v1_admin_placement_study_compare_matrix_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Placement Study Matrix Api V1 Admin Placement Study Compare Matrix Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Placement Study Matrix",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/placement-study/learning-curves": {
+   "get": {
+    "operationId": "placement_study_learning_curves_api_v1_admin_placement_study_learning_curves_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Placement Study Learning Curves Api V1 Admin Placement Study Learning Curves Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Placement Study Learning Curves",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/placement-study/report": {
+   "get": {
+    "operationId": "placement_study_report_api_v1_admin_placement_study_report_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Placement Study Report Api V1 Admin Placement Study Report Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Placement Study Report",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/placement-study/run": {
+   "post": {
+    "description": "Queue the study on the `study` queue (a host worker with the training dependencies:\nmake study-worker). Refused without provenance; only synthetic runs exist.",
+    "operationId": "placement_study_run_api_v1_admin_placement_study_run_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StudyRunIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Placement Study Run Api V1 Admin Placement Study Run Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Placement Study Run",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/real-data-check": {
+   "get": {
+    "operationId": "get_check_api_v1_admin_real_data_check_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Check Api V1 Admin Real Data Check Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Check",
+    "tags": [
+     "real data check"
+    ]
+   }
+  },
+  "/api/v1/admin/real-data-check/resumes/{record_ref}": {
+   "get": {
+    "operationId": "get_resume_api_v1_admin_real_data_check_resumes__record_ref__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "record_ref",
+      "required": true,
+      "schema": {
+       "title": "Record Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Purpose",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Purpose"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Resume Api V1 Admin Real Data Check Resumes  Record Ref  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Resume",
+    "tags": [
+     "real data check"
+    ]
+   }
+  },
+  "/api/v1/admin/real-data-check/run": {
+   "post": {
+    "operationId": "run_check_api_v1_admin_real_data_check_run_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "X-Purpose",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Purpose"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Run Check Api V1 Admin Real Data Check Run Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Check",
+    "tags": [
+     "real data check"
+    ]
+   }
+  },
+  "/api/v1/admin/shortlist": {
+   "get": {
+    "description": "Students ranked for a posting by match score, then outlook. Decisions are people's.",
+    "operationId": "shortlist_api_v1_admin_shortlist_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "json",
+       "pattern": "^(json|csv)$",
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Shortlist",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/shortlist/overrides": {
+   "get": {
+    "operationId": "list_overrides_api_v1_admin_shortlist_overrides_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Overrides Api V1 Admin Shortlist Overrides Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Overrides",
+    "tags": [
+     "admin"
+    ]
+   },
+   "post": {
+    "operationId": "add_override_api_v1_admin_shortlist_overrides_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Add Override Api V1 Admin Shortlist Overrides Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Override",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/similarity-validation": {
+   "get": {
+    "operationId": "similarity_validation_api_v1_admin_similarity_validation_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Similarity Validation Api V1 Admin Similarity Validation Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Similarity Validation",
+    "tags": [
+     "admin reports"
+    ]
+   }
+  },
+  "/api/v1/admin/skills/import": {
+   "post": {
+    "description": "Upload a taxonomy as CSV or JSON (ml/skills/taxonomy.py). Upserts by canonical name.",
+    "operationId": "import_skills_api_v1_admin_skills_import_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_import_skills_api_v1_admin_skills_import_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaxonomyImportOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Skills",
+    "tags": [
+     "skills"
+    ]
+   }
+  },
+  "/api/v1/admin/students/{student_id}": {
+   "get": {
+    "description": "One student's case: profile, r\u00e9sum\u00e9, matches, outlooks, explanations and audit trail.\nNeeds a stated purpose (audited). Admin viewers see no personal text: no masked r\u00e9sum\u00e9\ntext and no profile items, only academics (as stated on the r\u00e9sum\u00e9) and skills.",
+    "operationId": "student_detail_api_v1_admin_students__student_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "student_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Student Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Purpose",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Purpose"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Student Detail Api V1 Admin Students  Student Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Student Detail",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/analyses": {
+   "get": {
+    "operationId": "list_analyses_api_v1_analyses_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Analyses Api V1 Analyses Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Analyses",
+    "tags": [
+     "analyses"
+    ]
+   },
+   "post": {
+    "operationId": "create_analysis_api_v1_analyses_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnalysisIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "202": {
+      "description": "queued"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Analysis",
+    "tags": [
+     "analyses"
+    ]
+   }
+  },
+  "/api/v1/analyses/{analysis_id}": {
+   "get": {
+    "operationId": "get_analysis_api_v1_analyses__analysis_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "analysis_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Analysis Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Analysis Api V1 Analyses  Analysis Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Analysis",
+    "tags": [
+     "analyses"
+    ]
+   }
+  },
+  "/api/v1/analyses/{analysis_id}/events": {
+   "get": {
+    "operationId": "stream_analysis_api_v1_analyses__analysis_id__events_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "analysis_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Analysis Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stream Analysis",
+    "tags": [
+     "analyses"
+    ]
+   }
+  },
+  "/api/v1/analyses/{analysis_id}/explain": {
+   "post": {
+    "operationId": "explain_analysis_api_v1_analyses__analysis_id__explain_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "analysis_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Analysis Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Explain Analysis Api V1 Analyses  Analysis Id  Explain Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Explain Analysis",
+    "tags": [
+     "analyses"
+    ]
+   }
+  },
+  "/api/v1/companies": {
+   "get": {
+    "operationId": "list_companies_api_v1_companies_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Companies Api V1 Companies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Companies",
+    "tags": [
+     "companies"
+    ]
+   },
+   "post": {
+    "operationId": "create_company_api_v1_companies_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Create Company Api V1 Companies Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Company",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/v1/companies/{company_id}": {
+   "put": {
+    "operationId": "update_company_api_v1_companies__company_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Update Company Api V1 Companies  Company Id  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Company",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/v1/jobs/{job_id}": {
+   "get": {
+    "operationId": "get_job_api_v1_jobs__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Job",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/v1/jobs/{job_id}/events": {
+   "get": {
+    "description": "Server-sent events: `status` on every change, ending at succeeded or failed.",
+    "operationId": "stream_job_api_v1_jobs__job_id__events_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stream Job",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/v1/matches": {
+   "post": {
+    "operationId": "create_match_api_v1_matches_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MatchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MatchAccepted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Match",
+    "tags": [
+     "matches"
+    ]
+   }
+  },
+  "/api/v1/matches/{match_id}": {
+   "get": {
+    "operationId": "get_match_api_v1_matches__match_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "match_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Match Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MatchOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Match",
+    "tags": [
+     "matches"
+    ]
+   }
+  },
+  "/api/v1/me": {
+   "delete": {
+    "operationId": "delete_me_api_v1_me_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Delete Me Api V1 Me Delete",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Me",
+    "tags": [
+     "me"
+    ]
+   },
+   "get": {
+    "operationId": "get_me_api_v1_me_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Me Api V1 Me Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Me",
+    "tags": [
+     "me"
+    ]
+   }
+  },
+  "/api/v1/me/consents": {
+   "get": {
+    "operationId": "get_consents_api_v1_me_consents_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Get Consents Api V1 Me Consents Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Consents",
+    "tags": [
+     "me"
+    ]
+   },
+   "post": {
+    "operationId": "post_consent_api_v1_me_consents_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Consent Api V1 Me Consents Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Consent",
+    "tags": [
+     "me"
+    ]
+   }
+  },
+  "/api/v1/me/export": {
+   "get": {
+    "description": "Everything stored about the signed-in student: r\u00e9sum\u00e9 metadata, the profile as confirmed,\nskills, analyses with their stored stages, the consent log and deletion requests.",
+    "operationId": "export_me_api_v1_me_export_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Export Me Api V1 Me Export Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Me",
+    "tags": [
+     "me"
+    ]
+   }
+  },
+  "/api/v1/postings": {
+   "get": {
+    "description": "Students see only visible postings, read fresh on every request (never cached).",
+    "operationId": "list_postings_api_v1_postings_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "include_closed",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Include Closed",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PostingSummary"
+         },
+         "title": "Response List Postings Api V1 Postings Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Postings",
+    "tags": [
+     "postings"
+    ]
+   },
+   "post": {
+    "operationId": "create_posting_api_v1_postings_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PostingIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PostingOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Posting",
+    "tags": [
+     "postings"
+    ]
+   }
+  },
+  "/api/v1/postings/{posting_id}": {
+   "delete": {
+    "operationId": "archive_posting_api_v1_postings__posting_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Archive Posting",
+    "tags": [
+     "postings"
+    ]
+   },
+   "get": {
+    "operationId": "get_posting_api_v1_postings__posting_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PostingOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Posting",
+    "tags": [
+     "postings"
+    ]
+   },
+   "put": {
+    "operationId": "update_posting_api_v1_postings__posting_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PostingUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PostingOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Posting",
+    "tags": [
+     "postings"
+    ]
+   }
+  },
+  "/api/v1/postings/{posting_id}/extract-skills": {
+   "post": {
+    "description": "Propose mandatory and preferred skills with weights. Nothing is saved.",
+    "operationId": "extract_skills_api_v1_postings__posting_id__extract_skills_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ExtractSkillsIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExtractSkillsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Extract Skills",
+    "tags": [
+     "postings"
+    ]
+   }
+  },
+  "/api/v1/postings/{posting_id}/versions": {
+   "get": {
+    "description": "The version history (read-only for admin viewers).",
+    "operationId": "list_versions_api_v1_postings__posting_id__versions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PostingSummary"
+         },
+         "title": "Response List Versions Api V1 Postings  Posting Id  Versions Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Versions",
+    "tags": [
+     "postings"
+    ]
+   }
+  },
+  "/api/v1/predictions": {
+   "post": {
+    "operationId": "create_prediction_api_v1_predictions_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PredictionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "202": {
+      "description": "pending"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Prediction",
+    "tags": [
+     "predictions"
+    ]
+   }
+  },
+  "/api/v1/predictions/{prediction_id}": {
+   "get": {
+    "operationId": "get_prediction_api_v1_predictions__prediction_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "prediction_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Prediction Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Prediction Api V1 Predictions  Prediction Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Prediction",
+    "tags": [
+     "predictions"
+    ]
+   }
+  },
+  "/api/v1/predictions/{prediction_id}/explanation": {
+   "get": {
+    "operationId": "get_explanation_api_v1_predictions__prediction_id__explanation_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "prediction_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Prediction Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "202": {
+      "description": "pending"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Explanation",
+    "tags": [
+     "predictions"
+    ]
+   }
+  },
+  "/api/v1/recommendations": {
+   "get": {
+    "operationId": "get_recommendations_api_v1_recommendations_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "posting_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Posting Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Recommendations Api V1 Recommendations Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Recommendations",
+    "tags": [
+     "recommendations"
+    ]
+   }
+  },
+  "/api/v1/recommendations/{recommendation_id}/progress": {
+   "post": {
+    "operationId": "mark_progress_api_v1_recommendations__recommendation_id__progress_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "recommendation_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Recommendation Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProgressIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Mark Progress Api V1 Recommendations  Recommendation Id  Progress Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mark Progress",
+    "tags": [
+     "recommendations"
+    ]
+   }
+  },
+  "/api/v1/resumes": {
+   "get": {
+    "operationId": "list_resumes_api_v1_resumes_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ResumeOut"
+         },
+         "title": "Response List Resumes Api V1 Resumes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Resumes",
+    "tags": [
+     "resumes"
+    ]
+   },
+   "post": {
+    "description": "Upload a PDF, DOCX or TXT r\u00e9sum\u00e9 (max 5 MB). Parsing runs as a background job. Send an\nIdempotency-Key header to make a retried upload return the first answer.",
+    "operationId": "upload_resume_api_v1_resumes_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_resume_api_v1_resumes_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UploadAccepted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upload Resume",
+    "tags": [
+     "resumes"
+    ]
+   }
+  },
+  "/api/v1/resumes/{resume_id}": {
+   "delete": {
+    "description": "Delete the r\u00e9sum\u00e9, its text, sections, profile items and stored file.",
+    "operationId": "delete_resume_api_v1_resumes__resume_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Resume",
+    "tags": [
+     "resumes"
+    ]
+   },
+   "get": {
+    "operationId": "get_resume_api_v1_resumes__resume_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResumeDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Resume",
+    "tags": [
+     "resumes"
+    ]
+   }
+  },
+  "/api/v1/resumes/{resume_id}/profile": {
+   "get": {
+    "operationId": "get_profile_api_v1_resumes__resume_id__profile_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Profile",
+    "tags": [
+     "resumes"
+    ]
+   },
+   "patch": {
+    "description": "Confirm, edit, add or remove profile items and skills. Every item or skill listed is\nmarked confirmed_by_student. Academic values on education items are\nstored as stated on the r\u00e9sum\u00e9 (unverified).",
+    "operationId": "patch_profile_api_v1_resumes__resume_id__profile_patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfilePatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Profile",
+    "tags": [
+     "resumes"
+    ]
+   }
+  },
+  "/api/v1/roles/classify": {
+   "post": {
+    "operationId": "classify_api_v1_roles_classify_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Classify Api V1 Roles Classify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Classify",
+    "tags": [
+     "roles"
+    ]
+   }
+  },
+  "/api/v1/skills": {
+   "get": {
+    "operationId": "list_skills_api_v1_skills_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SkillOut"
+         },
+         "title": "Response List Skills Api V1 Skills Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Skills",
+    "tags": [
+     "skills"
+    ]
+   }
+  },
+  "/healthz": {
+   "get": {
+    "description": "The process is up. Does not touch dependencies.",
+    "operationId": "healthz_healthz_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Healthz",
+    "tags": [
+     "health"
+    ]
+   }
+  },
+  "/readyz": {
+   "get": {
+    "description": "Every dependency answers. Returns 503 with per-check status otherwise.",
+    "operationId": "readyz_readyz_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReadinessResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReadinessResponse"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Readyz",
+    "tags": [
+     "health"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,3 @@
+skill,title,provider,url,hours,cost,reviewer
+Docker,FIXTURE Docker course,FIXTURE provider,https://example.com/fixture-docker,4,free,FIXTURE reviewer
+SQL,FIXTURE SQL course,FIXTURE provider,https://example.com/fixture-sql,,paid,FIXTURE reviewer

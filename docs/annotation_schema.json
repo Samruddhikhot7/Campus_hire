@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:campus:annotation:resume-parsing:1.0",
+  "title": "Résumé parsing annotations",
+  "description": "Hand-checked sections and fields for real résumés, used by `make parse-eval`. Written by human annotators following the annotation guidelines; never generated. Academic marks are not annotated because the parser does not extract them. Field values are written as they appear in the résumé; the harness applies the parser's PII masking to them before comparison.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "synthetic", "guideline_version", "annotators", "documents"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "synthetic": {
+      "const": false,
+      "description": "Must be false. The harness refuses any other value."
+    },
+    "guideline_version": {
+      "type": "string",
+      "description": "Version of the annotation guidelines the annotators followed."
+    },
+    "annotators": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "description": "Pseudonymous annotator id, not a name." }
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/document" }
+    }
+  },
+  "$defs": {
+    "sectionType": {
+      "enum": [
+        "summary",
+        "education",
+        "skills",
+        "projects",
+        "experience",
+        "internships",
+        "certifications",
+        "achievements"
+      ]
+    },
+    "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "date": {
+      "type": "string",
+      "pattern": "^(?:(?:19|20)\\d{2}(?:-(?:0[1-9]|1[0-2]))?|present)$"
+    },
+    "stringList": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id", "file", "sha256", "annotator_id", "sections", "items"],
+      "properties": {
+        "document_id": { "type": "string", "description": "Pseudonymous id; not derived from the student's name." },
+        "file": {
+          "type": "string",
+          "pattern": "^[^/][^\\0]*\\.(pdf|docx|txt)$",
+          "description": "Path of the résumé file relative to the dataset directory."
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "annotator_id": { "type": "string" },
+        "sections": {
+          "type": "array",
+          "description": "Every section the résumé contains, by type (a section type at most once).",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sectionType" }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_type", "fields"],
+                "properties": {
+                  "item_type": { "const": "education" },
+                  "fields": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "institution": { "$ref": "#/$defs/text" },
+                      "degree": { "$ref": "#/$defs/text" },
+                      "field_of_study": { "$ref": "#/$defs/text" },
+                      "start": { "$ref": "#/$defs/date" },
+                      "end": { "$ref": "#/$defs/date" },
+                      "cgpa": { "type": "number", "minimum": 0, "maximum": 10, "description": "as stated on the résumé, on a 10-point scale" },
+                      "tenth_percentage": { "type": "number", "minimum": 0, "maximum": 100 },
+                      "twelfth_percentage": { "type": "number", "minimum": 0, "maximum": 100 },
+                      "entrance_percentile": { "type": "number", "minimum": 0, "maximum": 100 },
+                      "branch": { "$ref": "#/$defs/text" },
+                      "graduation_year": { "type": "integer", "minimum": 1980, "maximum": 2100 }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_type", "fields"],
+                "properties": {
+                  "item_type": { "const": "project" },
+                  "fields": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "title": { "$ref": "#/$defs/text" },
+                      "technologies": { "$ref": "#/$defs/stringList" },
+                      "links": { "$ref": "#/$defs/stringList" },
+                      "start": { "$ref": "#/$defs/date" },
+                      "end": { "$ref": "#/$defs/date" }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_type", "fields"],
+                "properties": {
+                  "item_type": { "const": "internship" },
+                  "kind": { "enum": ["internship", "experience"] },
+                  "fields": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "organisation": { "$ref": "#/$defs/text" },
+                      "role": { "$ref": "#/$defs/text" },
+                      "links": { "$ref": "#/$defs/stringList" },
+                      "start": { "$ref": "#/$defs/date" },
+                      "end": { "$ref": "#/$defs/date" }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_type", "fields"],
+                "properties": {
+                  "item_type": { "const": "certification" },
+                  "fields": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "title": { "$ref": "#/$defs/text" },
+                      "issuer": { "$ref": "#/$defs/text" },
+                      "links": { "$ref": "#/$defs/stringList" },
+                      "start": { "$ref": "#/$defs/date" },
+                      "end": { "$ref": "#/$defs/date" }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_type", "fields"],
+                "properties": {
+                  "item_type": { "const": "achievement" },
+                  "fields": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "description": { "$ref": "#/$defs/text" },
+                      "date": { "$ref": "#/$defs/date" },
+                      "links": { "$ref": "#/$defs/stringList" }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

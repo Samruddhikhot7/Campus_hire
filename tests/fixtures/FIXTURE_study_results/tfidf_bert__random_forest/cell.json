@@ -1,0 +1,292 @@
+{
+ "data_provenance": "synthetic",
+ "banner": "SIMULATION: synthetic data, labels are simulated, not real placements",
+ "arm": "tfidf_bert__random_forest",
+ "kind": "cell",
+ "representation": "tfidf_bert",
+ "classifier": "random_forest",
+ "params": {
+  "FIXTURE": true
+ },
+ "search": [],
+ "grid_edge_warnings": [],
+ "threshold": 0.533114444310063,
+ "threshold_rule": "maximises F1 on validation (scenario a)",
+ "validation": {
+  "n": 120,
+  "n_positives": 12,
+  "placed_rate": 0.1,
+  "pr_auc": 0.3978458878678177,
+  "roc_auc": 0.8179012345679012,
+  "brier": 0.08634032795972565,
+  "threshold": 0.533114444310063,
+  "f1": 0.4210526315789474,
+  "precision": 0.5714285714285714,
+  "recall": 0.3333333333333333,
+  "balanced_accuracy": 0.6527777777777778,
+  "mcc": 0.3911149739941278,
+  "accuracy": 0.9083333333333333,
+  "accuracy_all_not_placed": 0.9,
+  "tp": 4.0,
+  "fp": 3.0,
+  "fn": 8.0,
+  "tn": 105.0,
+  "pr_auc_bootstrap_se": 0.12090206244872742
+ },
+ "test": {
+  "a": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.5388337462540815,
+   "roc_auc": 0.8294270833333334,
+   "brier": 0.08181038503034743,
+   "threshold": 0.533114444310063,
+   "f1": 0.4827586206896552,
+   "precision": 0.5384615384615384,
+   "recall": 0.4375,
+   "balanced_accuracy": 0.6979166666666667,
+   "mcc": 0.4346335603280937,
+   "accuracy": 0.90625,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 7.0,
+   "fp": 6.0,
+   "fn": 9.0,
+   "tn": 138.0,
+   "ci95": {
+    "pr_auc": [
+     0.3640674113669591,
+     0.7340982791635974
+    ],
+    "roc_auc": [
+     0.7370241470174004,
+     0.9190103213699273
+    ],
+    "brier": [
+     0.060993251479204036,
+     0.11004413911790942
+    ],
+    "f1": [
+     0.25786290322580646,
+     0.6666666666666667
+    ],
+    "precision": [
+     0.3123798076923077,
+     0.8004545454545456
+    ],
+    "recall": [
+     0.21428571428571427,
+     0.6875
+    ],
+    "balanced_accuracy": [
+     0.5865092954990215,
+     0.8229679787124641
+    ],
+    "mcc": [
+     0.19955333021010924,
+     0.6365948439744807
+    ],
+    "accuracy": [
+     0.85609375,
+     0.9439062500000001
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "b": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.3198175886007627,
+   "roc_auc": 0.7131076388888888,
+   "brier": 0.09191172412952948,
+   "threshold": 0.533114444310063,
+   "f1": 0.2222222222222222,
+   "precision": 1.0,
+   "recall": 0.125,
+   "balanced_accuracy": 0.5625,
+   "mcc": 0.3375263702778072,
+   "accuracy": 0.9125,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 2.0,
+   "fp": 0.0,
+   "fn": 14.0,
+   "tn": 144.0,
+   "ci95": {
+    "pr_auc": [
+     0.1542150276398658,
+     0.5384283617550714
+    ],
+    "roc_auc": [
+     0.548146824547456,
+     0.8502285956731379
+    ],
+    "brier": [
+     0.06741135511695155,
+     0.11770412591629824
+    ],
+    "f1": [
+     0.0,
+     0.47072829131652666
+    ],
+    "precision": [
+     0.0,
+     1.0
+    ],
+    "recall": [
+     0.0,
+     0.30781250000000004
+    ],
+    "balanced_accuracy": [
+     0.5,
+     0.65390625
+    ],
+    "mcc": [
+     0.0,
+     0.5384703976520081
+    ],
+    "accuracy": [
+     0.87484375,
+     0.95625
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "c": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.5105168615958886,
+   "roc_auc": 0.8619791666666666,
+   "brier": 0.07512685848356015,
+   "threshold": 0.533114444310063,
+   "f1": 0.38095238095238093,
+   "precision": 0.8,
+   "recall": 0.25,
+   "balanced_accuracy": 0.6215277777777778,
+   "mcc": 0.41907903806247476,
+   "accuracy": 0.91875,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 4.0,
+   "fp": 1.0,
+   "fn": 12.0,
+   "tn": 143.0,
+   "ci95": {
+    "pr_auc": [
+     0.29414690805361987,
+     0.7096168618569103
+    ],
+    "roc_auc": [
+     0.7698289255919208,
+     0.9193605715090091
+    ],
+    "brier": [
+     0.05542822221491351,
+     0.10117486792883591
+    ],
+    "f1": [
+     0.1111111111111111,
+     0.631578947368421
+    ],
+    "precision": [
+     0.4982142857142858,
+     1.0
+    ],
+    "recall": [
+     0.058823529411764705,
+     0.47058823529411764
+    ],
+    "balanced_accuracy": [
+     0.5294117647058824,
+     0.7352941176470589
+    ],
+    "mcc": [
+     0.17898175194828356,
+     0.6448483464804463
+    ],
+    "accuracy": [
+     0.875,
+     0.95625
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  }
+ },
+ "learning_curve": [
+  {
+   "fraction": 0.1,
+   "n_train": 60,
+   "n_train_positives": 6,
+   "validation_pr_auc": 0.12838541837079437
+  },
+  {
+   "fraction": 0.25,
+   "n_train": 150,
+   "n_train_positives": 15,
+   "validation_pr_auc": 0.1976585394751732
+  },
+  {
+   "fraction": 0.5,
+   "n_train": 300,
+   "n_train_positives": 30,
+   "validation_pr_auc": 0.3565241939808096
+  },
+  {
+   "fraction": 1.0,
+   "n_train": 600,
+   "n_train_positives": 60,
+   "validation_pr_auc": 0.4295003799015975
+  }
+ ],
+ "feature_dimension": 48,
+ "diagnostics": {
+  "feature_dimension": 48,
+  "tfidf_vocabulary": {
+   "features/tfidf_svd/tfidf": 1200
+  },
+  "svd_explained_variance": {
+   "features/tfidf_svd/svd": {
+    "components": 32,
+    "explained_variance": 0.41
+   }
+  },
+  "pca_explained_variance": {
+   "features/bert/pca": {
+    "components": 16,
+    "explained_variance": 0.63
+   }
+  },
+  "embedding_coverage": {
+   "features/bert/bert": {
+    "kind": "frozen BERT word pieces (chunked): no out-of-vocabulary tokens",
+    "value": null
+   }
+  }
+ },
+ "model_size_bytes": 58000,
+ "timings": {
+  "representation_fit_seconds": 0.48,
+  "classifier_fit_seconds": 0.5,
+  "inference_seconds_per_1000": 0.096
+ },
+ "seed": 20261101,
+ "environment": {
+  "python": "FIXTURE",
+  "platform": "FIXTURE",
+  "libraries": {
+   "scikit-learn": "FIXTURE",
+   "numpy": "FIXTURE"
+  }
+ },
+ "config_hash": "FIXTURE",
+ "finished_at": "2026-11-01T00:00:00+00:00"
+}

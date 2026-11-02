@@ -1,0 +1,309 @@
+# Local development stack. Usage: make up (or: docker compose up -d --build --wait)
+#
+# Networks
+#   edge        web <-> api; the only network with published ports (127.0.0.1 only)
+#   data        api/worker <-> postgres, redis, minio; internal, no outbound traffic
+#   ml_internal api/worker <-> ml-service; internal, ml-service is reachable from nowhere else
+name: campus
+
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  restart: unless-stopped
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+  POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?set in .env}
+  S3_ENDPOINT: http://minio:9000
+  S3_BUCKET: ${S3_BUCKET:-campus-files}
+  ML_SERVICE_URL: http://ml-service:8001
+  ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:?set in .env}
+  UPLOAD_DIR: /srv/uploads
+  DEV_AUTH_ENABLED: ${DEV_AUTH_ENABLED:-false}
+
+services:
+  web:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/web.Dockerfile }
+    environment:
+      API_PROXY_TARGET: http://api:8000
+      # The student dashboard's interim sign-in (X-Dev-Student-Id) follows the API's DEV_AUTH_ENABLED.
+      VITE_DEV_AUTH: ${DEV_AUTH_ENABLED:-false}
+    ports: ["127.0.0.1:${WEB_PORT:-5173}:5173"]
+    volumes:
+      - ./frontend:/app
+      - web_node_modules:/app/node_modules
+    networks: [edge]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  api:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile }
+    image: campus-backend:dev
+    environment: *backend-env
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000",
+              "--no-access-log", "--reload", "--reload-dir", "/srv/backend/app"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    volumes:
+      - ./backend:/srv/backend:ro
+      - ./ml:/srv/ml:ro
+      - uploads:/srv/uploads
+      # Admin dashboard reads (GET /admin/placement-study, GET /admin/college-check).
+      - ./results/placement_study:/srv/results/placement_study:ro
+      - ./data/results/college_2026_import:/srv/results/college_2026_import:ro
+      - ./data/results/similarity_validation:/srv/results/similarity_validation:ro
+    networks: [edge, data, ml_internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+      ml-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  worker:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile }
+    image: campus-backend:dev
+    environment: *backend-env
+    # Parsing and matching (parse) and the analysis workflow (predict).
+    command: ["python", "-m", "app.worker", "--queue", "parse,predict"]
+    volumes:
+      - ./backend:/srv/backend:ro
+      - ./ml:/srv/ml:ro
+      - uploads:/srv/uploads
+    networks: [data, ml_internal]
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "--check"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # Placement predictions whose résumé embedding is not cached: ml-service computes it (BERT,
+  # seconds on a CPU) and caches it by text hash; this worker then scores and stores the result.
+  embedding-worker:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile }
+    image: campus-backend:dev
+    environment: *backend-env
+    command: ["python", "-m", "app.worker", "--queue", "embeddings"]
+    volumes:
+      - ./backend:/srv/backend:ro
+      - ./ml:/srv/ml:ro
+    networks: [data, ml_internal]
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "--check"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # Explanations on demand (ml/explain): ml-service runs section SHAP through the serving
+  # pipeline (up to 64 BERT encodings of sub-résumés); this worker stores the result.
+  explain-worker:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile }
+    image: campus-backend:dev
+    environment: *backend-env
+    command: ["python", "-m", "app.worker", "--queue", "explain"]
+    volumes:
+      - ./backend:/srv/backend:ro
+      - ./ml:/srv/ml:ro
+    networks: [data, ml_internal]
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "--check"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # The recommendation what-if (ml/recommend/whatif.py): ml-service re-runs the serving
+  # pipeline (BERT) once per candidate skill; this worker stores the cached results.
+  recommend-worker:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile }
+    image: campus-backend:dev
+    environment: *backend-env
+    command: ["python", "-m", "app.worker", "--queue", "recommend"]
+    volumes:
+      - ./backend:/srv/backend:ro
+      - ./ml:/srv/ml:ro
+    networks: [data, ml_internal]
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "--check"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # The real-data check (admin only): reads the real college dataset READ-ONLY, scores it with
+  # the serving model through ml-service and stores the scores. Never trains on it.
+  realcheck-worker:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile }
+    image: campus-backend:dev
+    environment: *backend-env
+    command: ["python", "-m", "app.worker", "--queue", "realcheck"]
+    volumes:
+      - ./backend:/srv/backend:ro
+      - ./ml:/srv/ml:ro
+      - ./data/datasets/college_2026_curated:/srv/datasets/college_2026_curated:ro
+    networks: [data, ml_internal]
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "--check"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  ml-service:
+    <<: *hardening
+    build: { context: ., dockerfile: infra/docker/ml.Dockerfile }
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # disabled | clamd. A clamd service is not part of this stack yet (docs/parsing.md).
+      AV_BACKEND: ${AV_BACKEND:-disabled}
+      PARSE_CONFIDENCE_THRESHOLD: ${PARSE_CONFIDENCE_THRESHOLD:-0.6}
+      SPACY_MODEL: en_core_web_sm
+      # Load bert-base-uncased (baked into the image) and the TF-IDF artifact at start-up.
+      SIMILARITY_PRELOAD: "true"
+      SIMILARITY_TFIDF_DIR: /srv/models/similarity/tfidf
+      # Optional: a weights.json written by make similarity-validate (default: equal, unvalidated).
+      SIMILARITY_WEIGHTS_FILE: ${SIMILARITY_WEIGHTS_FILE:-}
+      PLACEMENT_MODEL_DIR: /srv/models/placement
+      PLACEMENT_STUDY_MODEL_DIR: /srv/models/placement_study
+      ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:?set in .env}
+      # The pinned serving model (registry artifact_uri and artifact_sha256): warm start.
+      SERVING_MODEL_URI: ${SERVING_MODEL_URI:-}
+      SERVING_MODEL_SHA256: ${SERVING_MODEL_SHA256:-}
+      # Word2Vec for a study model that uses it (make placement-study downloads it to the host).
+      WORD2VEC_PATH: /srv/models/word2vec/word2vec-google-news-300.gz
+      STUDY_BERT_DIR: /srv/models/hf/bert-base-uncased
+      STUDY_BERT_CACHE: /srv/cache/embeddings/study
+    volumes:
+      - ./ml:/srv/ml:ro
+      # make similarity-fit-tfidf writes here (gitignored; fitted on the curated real résumés).
+      - ./data/models/similarity:/srv/models/similarity:ro
+      - embedding_cache:/srv/cache/embeddings
+      # Placement model artifacts (make placement-train); loaded only when promoted, by sha256.
+      - ./results/placement:/srv/models/placement:ro
+      # Placement-study candidates (SIMULATION; make placement-study-select), by sha256.
+      - ./results/placement_study:/srv/models/placement_study:ro
+      - ${WORD2VEC_DIR:-~/gensim-data/word2vec-google-news-300}:/srv/models/word2vec:ro
+    networks: [ml_internal]
+    # No published ports: reachable only from api and worker.
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+
+  postgres:
+    <<: *hardening
+    image: postgres:16-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    <<: *hardening
+    image: redis:7.4-alpine
+    user: redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set in .env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set in .env}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    <<: *hardening
+    # Docker Hub no longer publishes minio/minio; Chainguard's free image is :latest only,
+    # so it is pinned by digest. Runs as uid 65532 by default.
+    image: cgr.dev/chainguard/minio@sha256:3b6e40c30ecd5cea627e382ff0b82ca841f58c52294578787043ee80c8ef7c82
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set in .env}
+      MC_CONFIG_DIR: /tmp/.mc
+      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@127.0.0.1:9000
+    volumes:
+      - minio_data:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+networks:
+  edge: {}
+  data:
+    internal: true
+  ml_internal:
+    internal: true
+
+volumes:
+  postgres_data: {}
+  redis_data: {}
+  minio_data: {}
+  uploads: {}
+  web_node_modules: {}
+  embedding_cache: {}

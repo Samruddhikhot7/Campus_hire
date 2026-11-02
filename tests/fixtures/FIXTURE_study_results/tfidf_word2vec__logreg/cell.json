@@ -1,0 +1,287 @@
+{
+ "data_provenance": "synthetic",
+ "banner": "SIMULATION: synthetic data, labels are simulated, not real placements",
+ "arm": "tfidf_word2vec__logreg",
+ "kind": "cell",
+ "representation": "tfidf_word2vec",
+ "classifier": "logreg",
+ "params": {
+  "FIXTURE": true
+ },
+ "search": [],
+ "grid_edge_warnings": [],
+ "threshold": 0.3065428755133496,
+ "threshold_rule": "maximises F1 on validation (scenario a)",
+ "validation": {
+  "n": 120,
+  "n_positives": 12,
+  "placed_rate": 0.1,
+  "pr_auc": 0.5081522893117096,
+  "roc_auc": 0.9212962962962963,
+  "brier": 0.07399464175093211,
+  "threshold": 0.3065428755133496,
+  "f1": 0.5714285714285714,
+  "precision": 0.43478260869565216,
+  "recall": 0.8333333333333334,
+  "balanced_accuracy": 0.8564814814814815,
+  "mcc": 0.5434000640990317,
+  "accuracy": 0.875,
+  "accuracy_all_not_placed": 0.9,
+  "tp": 10.0,
+  "fp": 13.0,
+  "fn": 2.0,
+  "tn": 95.0,
+  "pr_auc_bootstrap_se": 0.13110757710096974
+ },
+ "test": {
+  "a": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.3958122390574451,
+   "roc_auc": 0.7899305555555556,
+   "brier": 0.08261137177411457,
+   "threshold": 0.3065428755133496,
+   "f1": 0.3243243243243243,
+   "precision": 0.2857142857142857,
+   "recall": 0.375,
+   "balanced_accuracy": 0.6354166666666667,
+   "mcc": 0.2406169983831741,
+   "accuracy": 0.84375,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 6.0,
+   "fp": 15.0,
+   "fn": 10.0,
+   "tn": 129.0,
+   "ci95": {
+    "pr_auc": [
+     0.1939896106156535,
+     0.6193525315445634
+    ],
+    "roc_auc": [
+     0.6570404727213859,
+     0.9005309572797661
+    ],
+    "brier": [
+     0.06161615125947753,
+     0.10782428838646832
+    ],
+    "f1": [
+     0.13760775862068964,
+     0.4897959183673469
+    ],
+    "precision": [
+     0.11096491228070175,
+     0.47678571428571437
+    ],
+    "recall": [
+     0.14982142857142858,
+     0.6
+    ],
+    "balanced_accuracy": [
+     0.5178265655577299,
+     0.7478530462153083
+    ],
+    "mcc": [
+     0.036342870258409696,
+     0.42650535860814764
+    ],
+    "accuracy": [
+     0.79375,
+     0.89375
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "b": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.22019780703261427,
+   "roc_auc": 0.6414930555555556,
+   "brier": 0.09502979583167834,
+   "threshold": 0.3065428755133496,
+   "f1": 0.33333333333333326,
+   "precision": 0.3,
+   "recall": 0.375,
+   "balanced_accuracy": 0.6388888888888888,
+   "mcc": 0.25197631533948484,
+   "accuracy": 0.85,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 6.0,
+   "fp": 14.0,
+   "fn": 10.0,
+   "tn": 130.0,
+   "ci95": {
+    "pr_auc": [
+     0.1190438183661122,
+     0.44560523160815113
+    ],
+    "roc_auc": [
+     0.48957556580324435,
+     0.8094776041666667
+    ],
+    "brier": [
+     0.06462632738661829,
+     0.12638829305547697
+    ],
+    "f1": [
+     0.16634615384615384,
+     0.5131578947368423
+    ],
+    "precision": [
+     0.14269480519480518,
+     0.5
+    ],
+    "recall": [
+     0.18697916666666667,
+     0.6006250000000001
+    ],
+    "balanced_accuracy": [
+     0.5414930555555556,
+     0.7501126126126126
+    ],
+    "mcc": [
+     0.07867362386184039,
+     0.44791052794837977
+    ],
+    "accuracy": [
+     0.79375,
+     0.89375
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  },
+  "c": {
+   "n": 160,
+   "n_positives": 16,
+   "placed_rate": 0.1,
+   "pr_auc": 0.2910621015429327,
+   "roc_auc": 0.7521701388888888,
+   "brier": 0.09090421236360366,
+   "threshold": 0.3065428755133496,
+   "f1": 0.30769230769230765,
+   "precision": 0.2608695652173913,
+   "recall": 0.375,
+   "balanced_accuracy": 0.6284722222222222,
+   "mcc": 0.21971325988591514,
+   "accuracy": 0.83125,
+   "accuracy_all_not_placed": 0.9,
+   "tp": 6.0,
+   "fp": 17.0,
+   "fn": 10.0,
+   "tn": 127.0,
+   "ci95": {
+    "pr_auc": [
+     0.13791303646354638,
+     0.509326275141928
+    ],
+    "roc_auc": [
+     0.6531892361111111,
+     0.8514779088718821
+    ],
+    "brier": [
+     0.07062252332242998,
+     0.11318012193764546
+    ],
+    "f1": [
+     0.10519568151147099,
+     0.48916666666666675
+    ],
+    "precision": [
+     0.09071969696969698,
+     0.4552785923753667
+    ],
+    "recall": [
+     0.13333333333333333,
+     0.6112179487179488
+    ],
+    "balanced_accuracy": [
+     0.5045660919540229,
+     0.7465145866038724
+    ],
+    "mcc": [
+     0.008040207893202369,
+     0.4183332208726461
+    ],
+    "accuracy": [
+     0.77484375,
+     0.8875
+    ],
+    "accuracy_all_not_placed": [
+     0.85,
+     0.9375
+    ]
+   }
+  }
+ },
+ "learning_curve": [
+  {
+   "fraction": 0.1,
+   "n_train": 60,
+   "n_train_positives": 6,
+   "validation_pr_auc": 0.12818216633827403
+  },
+  {
+   "fraction": 0.25,
+   "n_train": 150,
+   "n_train_positives": 15,
+   "validation_pr_auc": 0.1863154529052264
+  },
+  {
+   "fraction": 0.5,
+   "n_train": 300,
+   "n_train_positives": 30,
+   "validation_pr_auc": 0.3486508132218298
+  },
+  {
+   "fraction": 1.0,
+   "n_train": 600,
+   "n_train_positives": 60,
+   "validation_pr_auc": 0.40176958836669907
+  }
+ ],
+ "feature_dimension": 332,
+ "diagnostics": {
+  "feature_dimension": 332,
+  "tfidf_vocabulary": {
+   "features/tfidf_svd/tfidf": 1200
+  },
+  "svd_explained_variance": {
+   "features/tfidf_svd/svd": {
+    "components": 32,
+    "explained_variance": 0.41
+   }
+  },
+  "pca_explained_variance": {},
+  "embedding_coverage": {
+   "features/w2v_idf/w2v": {
+    "kind": "share of training tokens with a pretrained vector",
+    "value": 0.87
+   }
+  }
+ },
+ "model_size_bytes": 342000,
+ "timings": {
+  "representation_fit_seconds": 3.3200000000000003,
+  "classifier_fit_seconds": 0.6,
+  "inference_seconds_per_1000": 0.664
+ },
+ "seed": 20261101,
+ "environment": {
+  "python": "FIXTURE",
+  "platform": "FIXTURE",
+  "libraries": {
+   "scikit-learn": "FIXTURE",
+   "numpy": "FIXTURE"
+  }
+ },
+ "config_hash": "FIXTURE",
+ "finished_at": "2026-11-01T00:00:00+00:00"
+}
