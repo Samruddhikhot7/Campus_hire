@@ -445,8 +445,11 @@ def test_shortlist_overrides_need_a_reason_and_drill_down_needs_a_purpose(
 ) -> None:
     import_fixture_taxonomy(api)
     pid = company_and_posting(api)
-    rid = student_ready(api)
-    run_analysis(api, wired, rid, pid)
+    student_ready(api)
+    # The shortlist lists applicants only (student_applications), so the student applies.
+    applied = api.post(f"{API}/applications", json={"posting_id": pid})
+    assert applied.status_code == 201, applied.text
+    analyses.run_analysis_job(str(wired["analysis"].job_ids[-1]))
     ranked = api.get(f"{API}/admin/shortlist?posting_id={pid}", headers=VIEWER).json()
     assert ranked["students"][0]["rank"] == 1
     assert ranked["students"][0]["student_id"] == str(STUDENT)

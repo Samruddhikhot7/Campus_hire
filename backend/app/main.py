@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.admin import router as admin_router
+from app.api.admin_applicants import router as admin_applicants_router
 from app.api.admin_reports import router as admin_reports_router
 from app.api.analyses import router as analyses_router
 from app.api.annotations import router as annotations_router
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(models_router, prefix=API_PREFIX)
     app.include_router(recommendations_router, prefix=API_PREFIX)
     app.include_router(applications_router, prefix=API_PREFIX)
+    app.include_router(admin_applicants_router, prefix=API_PREFIX)
     app.include_router(admin_reports_router, prefix=API_PREFIX)
     app.include_router(feedback_router, prefix=API_PREFIX)
     app.include_router(companies_router, prefix=API_PREFIX)

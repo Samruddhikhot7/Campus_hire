@@ -125,15 +125,19 @@ qualified applicants → review résumés.
   false. Both change the current version in place. A new posting starts unpublished, and an
   edit without the field keeps the current state. Unpublishing stops new applications and
   keeps existing ones.
-* **Applicants.** *Proposed, not built:* per posting, three views: all applicants, qualified
-  applicants (latest score ≥ 25) ranked by similarity then outlook, and applicants below the
-  threshold, shown separately. Each row has the similarity breakdown, the outlook with its
+* **Applicants.** *API built (step 5); screen in step 7.* Per posting, filters: all,
+  qualified (latest raw score ≥ 0.25), below threshold, pending and analysis failed, ranked by
+  similarity. Each row has the similarity breakdown, the outlook with its
   precision and recall at the threshold (rule 9) and the explanation when one exists. The
-  existing shortlist (built from analyses) and its override log stay; it becomes the
-  qualified-applicants view restricted to students who applied.
+  existing shortlist and its override log stay, restricted to students who applied (built,
+  step 5).
 * **Résumé review (A2).** Only for students who applied to that posting, after a stated
   purpose (`X-Purpose`, audited per access). Admin editors see the masked text and the parsed
   profile, and can view or download the original PDF of the résumé version the analysis used.
+  **Built (step 5) with downloads off:** the download answers only from a file store that
+  encrypts at rest (`FileStore.encrypted_at_rest`); the current local store does not, so it is
+  refused with 409 `original_download_disabled` and the refusal is audited. The student's
+  consent must be active for any résumé access.
   Admin viewers see academics and skills only, as today: no original file, no unmasked text.
   "Postings they manage": under the current role model every admin editor manages every
   posting. A per-posting assignment would need a new table and is not planned unless the owner
@@ -149,9 +153,10 @@ qualified applicants → review résumés.
 | New | `GET /applications`, `GET /applications/{id}` | Student: own application history with each analysis, failed ones included (**built**, step 4) |
 | New | `POST /applications/{id}/reanalyse` | Student: new analysis with the latest résumé, same application; 409 `analysis_unchanged` or `posting_not_open` (**built**, step 4) |
 | New | `POST /postings/{id}/publish`, `POST /postings/{id}/unpublish` | Admin editor, audited (**built**, step 4) |
-| New | `GET /admin/postings/{id}/applicants?threshold_status=passed\|below\|all` | Admin. Pagination, CSV with the SIMULATION line when outlooks are synthetic |
-| New | `GET /admin/applications/{id}/resume` | Admin, purpose required, audited. Editors: masked text and profile; viewers: academics and skills only |
-| New | `GET /admin/applications/{id}/resume/file` | Admin editor only, purpose required, audited. The original PDF, `Content-Disposition: attachment`, `Cache-Control: no-store`. 403 for viewers; 404 if the student deleted the résumé |
+| New | `GET /admin/postings/{posting_id}/applicants?qualification=all\|qualified\|below_threshold\|pending\|analysis_failed` | Admin. Applicants only, pagination; `format=csv` needs a purpose, is audited, formula-safe, starts with the SIMULATION line when outlooks are synthetic (**built**, step 5) |
+| New | `GET /admin/postings/{posting_id}/applicants/{application_id}` | Admin, purpose required, audited. The application, the latest analysis, skill feedback, outlook (probability only when the gate passed), explanation when ready, history (**built**, step 5) |
+| New | `GET /admin/postings/{posting_id}/applicants/{application_id}/resume` | Admin, purpose required, audited, consent active. Editors: masked text and profile; viewers: academics and skills only (**built**, step 5) |
+| New | `GET /admin/postings/{posting_id}/applicants/{application_id}/resume/file` | Admin editor only, purpose required, audited, consent active. The original PDF, only from a store that encrypts at rest: until then 409 `original_download_disabled` (**built**, step 5, downloads off) |
 | Changed | `POST /resumes` | PDF only: other types answer 415 `unsupported_file_type`. The parser and ml-service `/parse` keep DOCX and TXT (**built**, step 4) |
 | Changed | `POST /analyses` | Keeps working and never creates or links an application; failed analyses are kept and a retry adds a row (**built**, step 4). S3 uses the fixed 0.25 (**built**, step 2) |
 | Changed | `POST /predictions` | Uses the fixed 0.25. The 409 `match_threshold_not_set` code is retired; `below_match_threshold` stays (**built**, step 2) |
@@ -618,7 +623,7 @@ A versioned REST API under `/api/v1`, built with FastAPI. Anything slow (parsing
 | Prediction | `POST /predictions`, `GET /predictions/{id}` | Placement probability or readiness score, with the gate status; refused (409) unless the match reaches the posting's `match_threshold` ([workflow.md](workflow.md#step-4-screening)). Superseded 2026-11-02: refused unless the similarity score is at least the fixed 0.25 | Student, admin |
 | Applications | `POST /applications`, `GET /applications`, `GET /applications/{id}`, `POST /applications/{id}/reanalyse` | Apply, application history, re-analysis (**built**, step 4) | Student |
 | Postings | `POST /postings/{id}/publish`, `POST /postings/{id}/unpublish` | Publish control (**built**, step 4) | Admin editor |
-| Admin | `GET /admin/postings/{id}/applicants`, `GET /admin/applications/{id}/resume` | Applicants split by threshold; résumé review with purpose (*proposed, not built*) | Admin |
+| Admin | `GET /admin/postings/{posting_id}/applicants`, `GET /admin/postings/{posting_id}/applicants/{application_id}`, `/resume`, `/resume/file` | Applicants by qualification; detail and résumé review with purpose; original file for editors from an encrypted store only (**built**, step 5) | Admin |
 | Prediction | `GET /predictions/{id}/explanation` | SHAP contributions and summary | Student, admin |
 | Skills | `GET /recommendations`, `POST /recommendations/{id}/progress` | Gap list, learning path, tick-off | Student |
 | Admin | `GET /admin/overview`, `GET /admin/students/{id}`, `GET /admin/shortlist` | Cohort, drill-down, ranked shortlist | Admin |

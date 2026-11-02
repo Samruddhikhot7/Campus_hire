@@ -182,8 +182,26 @@ table `analyses`).
 * **Admin routes:**
   * `/admin/overview` and `/admin/governance`;
   * `/admin/students/{id}` (purpose required);
-  * `/admin/shortlist`: ranked by match then outlook, with a CSV export. Overrides at
-    `POST /admin/shortlist/overrides` need a reason;
+  * `/admin/shortlist`: applicants only, ranked by match then outlook, with a formula-safe CSV
+    export. Overrides at `POST /admin/shortlist/overrides` need a reason;
+  * `/admin/postings/{posting_id}/applicants`: the applicants (from `student_applications`; never a student who only ran an
+    analysis, never the `applications` outcome table), filtered by `qualification` (`all`,
+    `qualified`, `below_threshold`, `pending`, `analysis_failed`; qualified is a raw score of at
+    least 0.25), with counts. `format=csv` needs `X-Purpose`, is audited (`applicants.export`)
+    and holds ids, statuses, scores and the outlook kind only; every text cell is made
+    formula-safe (`app/core/csv_safe.py`);
+  * `/admin/postings/{posting_id}/applicants/{application_id}` (purpose, audited `application.view`): the application, the
+    student's profile as the role allows, the latest analysis (match, gate with the reasons),
+    the skill categories and job suggestions (read only: nothing is stored or started), the
+    outlook, which carries `placement_probability` only for a ready prediction whose data gate
+    passed (with its precision and recall at the threshold) and otherwise the indicative
+    readiness score, the SHAP explanation when one is ready, and the history of every analysis;
+  * `.../resume` (purpose, audited `application.resume_view`, the student's consent active):
+    editors get the masked text and profile items, viewers academics and skills;
+  * `.../resume/file` (admin editors only): the original PDF, only from a file store that
+    encrypts at rest. The local store does not, so it answers 409 `original_download_disabled`
+    (audited `application.resume_download_refused`). An application is reached only through its
+    own posting; another posting's id answers 404;
   * `/admin/jobs/dead-letter`.
 * **Conventions:**
   * pagination with `limit` and `offset`, and the total in `X-Total-Count`;

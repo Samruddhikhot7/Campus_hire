@@ -28,11 +28,17 @@ EDITOR_WRITES = {
     ("put", "/api/v1/postings/{posting_id}"),
     ("delete", "/api/v1/postings/{posting_id}"),
     ("post", "/api/v1/postings/{posting_id}/extract-skills"),
+    ("post", "/api/v1/postings/{posting_id}/publish"),
+    ("post", "/api/v1/postings/{posting_id}/unpublish"),
     ("post", "/api/v1/companies"),
     ("put", "/api/v1/companies/{company_id}"),
 }
 # Admin reads outside /admin.
 ADMIN_READS = {("get", "/api/v1/postings/{posting_id}/versions")}
+# Admin reads that only admin editors may make: the original résumé file.
+EDITOR_READS = {
+    ("get", "/api/v1/admin/postings/{posting_id}/applicants/{application_id}/resume/file"),
+}
 
 
 @pytest.fixture
@@ -80,6 +86,8 @@ def test_the_matrix_covers_the_dashboard_routes(dev_client: TestClient) -> None:
         "/api/v1/admin/real-data-check/run",
         "/api/v1/admin/students/{student_id}",
         "/api/v1/admin/shortlist/overrides",
+        "/api/v1/admin/postings/{posting_id}/applicants",
+        "/api/v1/admin/postings/{posting_id}/applicants/{application_id}/resume/file",
     ):
         assert expected in paths
     assert len(found) >= 40
@@ -98,11 +106,17 @@ def test_an_admin_viewer_cannot_write(dev_client: TestClient) -> None:
         assert send(dev_client, method, path, VIEWER) == 403, (method, path)
 
 
+def test_an_admin_viewer_cannot_read_original_resumes(dev_client: TestClient) -> None:
+    assert set(routes(dev_client)) >= EDITOR_READS
+    for method, path in EDITOR_READS:
+        assert send(dev_client, method, path, VIEWER) == 403, (method, path)
+
+
 @pytest.mark.integration
 @requires_services
 def test_an_admin_viewer_reads_every_admin_route(clean_db: None, dev_client: TestClient) -> None:
     for method, path in routes(dev_client):
-        if method == "get":
+        if method == "get" and (method, path) not in EDITOR_READS:
             assert send(dev_client, method, path, VIEWER) not in (401, 403, 500), path
 
 

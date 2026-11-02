@@ -4,8 +4,6 @@ Viewing one student's data needs a stated purpose (header X-Purpose) and is audi
 sensitive attribute is collected, so none can be shown.
 """
 
-import csv
-import io
 import math
 import uuid
 from collections import Counter
@@ -18,6 +16,7 @@ from sqlalchemy import func, select
 
 from app.api.deps import AdminDep, DbDep, EditorDep, PageDep, SettingsDep, paginate
 from app.api.postings import current_posting
+from app.core import csv_safe
 from app.core.problems import ProblemError
 from app.core.redis import redis_from_settings
 from app.core.threshold import SIMILARITY_THRESHOLD, THRESHOLD_POLICY, THRESHOLD_SOURCE, score_100
@@ -37,6 +36,7 @@ from app.db.models import (
     ResumeText,
     ShortlistOverride,
     SimilarityResult,
+    StudentApplication,
 )
 from app.services import analyses as analyses_svc
 from app.services import audit, explanations, predictions, realcheck
@@ -411,13 +411,23 @@ def reason(match: dict[str, Any], gate: dict[str, Any]) -> str:
 
 
 def _shortlist(db: DbDep, posting: JobPosting) -> list[dict[str, Any]]:
+    """Students who applied to the posting (student_applications), by their newest ready
+    analysis of its current version. A student who only ran an analysis is not listed."""
+    applied = set(
+        db.scalars(
+            select(StudentApplication.student_id).where(
+                StudentApplication.posting_id == posting.posting_id
+            )
+        )
+    )
     latest: dict[uuid.UUID, Analysis] = {}
     for a in db.scalars(
         select(Analysis)
         .where(Analysis.posting_version_id == posting.id, Analysis.status == "ready")
         .order_by(Analysis.created_at)
     ):
-        latest[a.student_id] = a  # the newest analysis per student
+        if a.student_id in applied:
+            latest[a.student_id] = a  # the newest analysis per student
     overrides: dict[uuid.UUID, ShortlistOverride] = {}
     for o in db.scalars(
         select(ShortlistOverride)
@@ -493,14 +503,11 @@ def shortlist(
     posting_id: Annotated[uuid.UUID, Query()],
     format: Annotated[str, Query(pattern="^(json|csv)$")] = "json",
 ) -> Response | dict[str, Any]:
-    """Students ranked for a posting by match score, then outlook. Decisions are people's."""
+    """Applicants ranked for a posting by match score, then outlook. Decisions are people's."""
     posting = current_posting(db, posting_id, admin=True)
     rows = _shortlist(db, posting)
     synthetic = any(r["outlook_data_provenance"] == "synthetic" for r in rows)
     if format == "csv":
-        buffer = io.StringIO()
-        if synthetic:  # CLAUDE.md rule 1: synthetic tables say so in the export
-            buffer.write("SIMULATION: synthetic data\n")
         fields = [
             "rank",
             "student_id",
@@ -512,10 +519,9 @@ def shortlist(
             "outlook_label",
             "outlook_data_provenance",
         ]
-        writer = csv.DictWriter(buffer, fieldnames=fields, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-        return Response(buffer.getvalue(), media_type="text/csv")
+        # CLAUDE.md rule 1: synthetic tables say so in the export. Cells are made formula-safe.
+        text = csv_safe.write(rows, fields, "SIMULATION: synthetic data" if synthetic else None)
+        return Response(text, media_type="text/csv")
     return {
         "posting_id": str(posting.posting_id),
         "posting_version": posting.version,

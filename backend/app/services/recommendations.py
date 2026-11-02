@@ -119,6 +119,31 @@ def _posting_method(
     )
 
 
+def _found_in_text(db: Session, resume: Resume, posting: JobPosting) -> set[str] | None:
+    """The posting skills the latest similarity result found in the résumé text (None: no
+    match yet)."""
+    match = latest_match(db, resume.id, posting.id)
+    if match is None:
+        return None
+    return {str(r["skill"]) for r in match_stage(match)["matched_skills"]}
+
+
+def skill_feedback(db: Session, resume: Resume, posting: JobPosting) -> dict[str, Any]:
+    """Method 1 and the skill report for one résumé and posting version, read only: no
+    recommendation row is stored and no job is started (the admin applicant views use it)."""
+    method1 = _posting_method(db, resume, posting, confirmed_skills(db, resume))
+    found = _found_in_text(db, resume, posting)
+    return {
+        "skill_categories": skill_report.skill_categories(method1["skills"], found),
+        "job_suggestions": skill_report.job_suggestions(posting.title, method1["skills"], found),
+        "focus_skills": method1["focus_skills"],
+        "improve_skills": method1["improve_skills"],
+        "eligibility": method1["eligibility"],
+        "model_version": plan.VERSION,
+        "note": method1["note"],
+    }
+
+
 def _lift_candidates(db: Session, model: ModelRecord, confirmed: set[str]) -> list[str] | None:
     """The stored lift's skills (offline, training split) that exist in the taxonomy and the
     student has not confirmed, at most 15. None when the model stores no lift."""
@@ -341,12 +366,7 @@ def response(
         "scope_note": scope_note(company, trained_for(model)) if uses_model else POSTING_NOTE,
     }
     if method1 is not None and posting is not None:
-        match = latest_match(db, resume.id, posting.id)
-        found = (
-            {str(r["skill"]) for r in match_stage(match)["matched_skills"]}
-            if match is not None
-            else None
-        )
+        found = _found_in_text(db, resume, posting)
         out["skill_categories"] = skill_report.skill_categories(method1["skills"], found)
         out["job_suggestions"] = skill_report.job_suggestions(
             posting.title, method1["skills"], found

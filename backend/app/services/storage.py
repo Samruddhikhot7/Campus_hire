@@ -13,12 +13,18 @@ LOCAL_SCHEME = "local://"
 
 
 class FileStore(Protocol):
+    # True only for a store that encrypts files at rest. Original résumés are never served for
+    # download from a store that does not (docs/architecture.md, decision A2).
+    encrypted_at_rest: bool
+
     def save(self, key: str, data: bytes) -> str: ...
     def read(self, uri: str) -> bytes: ...
     def delete(self, uri: str) -> None: ...
 
 
 class LocalFileStore:
+    encrypted_at_rest = False  # plain files on a volume, mode 0600
+
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root).resolve()
 
