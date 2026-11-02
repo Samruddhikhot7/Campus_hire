@@ -243,8 +243,10 @@ class JobPosting(Base):
     # NULL: not set yet, so predictions are refused (there is no default).
     match_threshold: Mapped[float | None] = mapped_column(Float)
     # Students see a posting only when it is open, visible, not past valid_until and its company
-    # is active.
-    visible_to_students: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # is active. New postings start unpublished (migration 0012 kept existing rows as they were).
+    visible_to_students: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     valid_until: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(16), default="open")
     created_by: Mapped[uuid.UUID] = mapped_column(Uuid)
@@ -737,6 +739,10 @@ class FeedbackEntry(Base):
 # ----------------------------------------------------------------------------- governance
 
 ANALYSIS_STATUSES = ("queued", "running", "ready", "failed")
+# The threshold an analysis was gated by: "legacy" for the per-posting or 0.5 default threshold
+# used before 2026-11-02, "fixed_0.25" for the fixed similarity threshold (CLAUDE.md rule 11).
+THRESHOLD_POLICIES = ("legacy", "fixed_0.25")
+STUDENT_APPLICATION_STATUSES = ("submitted", "withdrawn")
 
 
 class Consent(Base):
@@ -784,8 +790,16 @@ class Analysis(Base):
     __tablename__ = "analyses"
     __table_args__ = (
         CheckConstraint(_in("status", ANALYSIS_STATUSES), name="ck_analyses_status"),
+        CheckConstraint(
+            _in("threshold_policy", THRESHOLD_POLICIES), name="ck_analyses_threshold_policy"
+        ),
+        # A legacy analysis is never rewritten: one under the fixed threshold is a new row.
         UniqueConstraint(
-            "student_id", "resume_text_hash", "posting_version_id", name="uq_analyses_version"
+            "student_id",
+            "resume_text_hash",
+            "posting_version_id",
+            "threshold_policy",
+            name="uq_analyses_version_policy",
         ),
     )
 
@@ -799,8 +813,46 @@ class Analysis(Base):
     status: Mapped[str] = mapped_column(String(16), default="queued")
     stages: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     job_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    # Set only when the analysis was started by applying or re-analysing an application; a plain
+    # POST /analyses never links one (CLAUDE.md rule 12).
+    application_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("student_applications.id", ondelete="SET NULL"), index=True
+    )
+    threshold_policy: Mapped[str] = mapped_column(String(16), default="legacy")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class StudentApplication(Base):
+    """A student applying in the app to a published posting. Never an outcome or a training
+    label: verified outcomes live in `applications` (CLAUDE.md rule 12). Analyses are
+    append-only; latest_analysis_id says which one decides the current qualification."""
+
+    __tablename__ = "student_applications"
+    __table_args__ = (
+        CheckConstraint(
+            _in("status", STUDENT_APPLICATION_STATUSES), name="ck_student_applications_status"
+        ),
+        UniqueConstraint(
+            "student_id", "posting_id", name="uq_student_applications_student_posting"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    student_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    posting_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)  # stable across versions
+    posting_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("job_postings.id"))
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("resumes.id", ondelete="SET NULL")
+    )
+    latest_analysis_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("analyses.id", ondelete="SET NULL", use_alter=True)
+    )
+    status: Mapped[str] = mapped_column(String(16), default="submitted")
+    applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class ShortlistOverride(Base):

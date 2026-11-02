@@ -52,6 +52,24 @@ requires_services = pytest.mark.skipif(
 )
 
 
+def _wipe_test_database() -> None:
+    """Empty every table of the throwaway integration database (make test-services)."""
+    from sqlalchemy import text
+
+    from app.db.session import get_engine
+
+    with get_engine().begin() as conn:
+        tables = conn.scalars(
+            text(
+                "SELECT quote_ident(tablename) FROM pg_tables "
+                "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+            )
+        ).all()
+        if tables:
+            conn.execute(text(f"TRUNCATE {', '.join(tables)} CASCADE"))
+    get_engine().dispose()
+
+
 @pytest.fixture(scope="session")
 def migrated_db() -> Iterator[None]:
     """Apply the real Alembic migrations once to the database named by POSTGRES_*."""
@@ -65,6 +83,7 @@ def migrated_db() -> Iterator[None]:
     get_engine.cache_clear()
     get_sessionmaker.cache_clear()
     config = Config(str(REPO / "backend" / "alembic.ini"))
+    _wipe_test_database()  # the downgrades refuse to drop rows they would lose (0012)
     command.downgrade(config, "base")
     command.upgrade(config, "head")
     yield
@@ -81,7 +100,8 @@ def clean_db(migrated_db: None) -> None:
         conn.execute(
             text(
                 "TRUNCATE real_data_check_results, real_data_check_runs, idempotency_keys, "
-                "model_approvals, shortlist_overrides, analyses, audit_log, consents, "
+                "model_approvals, shortlist_overrides, student_applications, analyses, audit_log, "
+                "consents, "
                 "deletion_requests, datasets, "
                 "recommendation_progress, what_if_results, recommendations, "
                 "catalogue_imports, feedback_entries, feedback_imports, "
