@@ -18,7 +18,7 @@ in `frontend/src/api/schema.ts` (`make client`).
 | `/consent` | Purposes (from `GET /me`), policy version, agree or withdraw | `GET /me`, `POST /me/consents` |
 | `/` | Résumé status, latest analysis, next three actions | `GET /resumes`, `GET /analyses`, `GET /analyses/{id}` |
 | `/companies` | Published postings: title, description, skills, closing date (`valid_until`); refetched every minute and on focus | `GET /postings`, `GET /postings/{id}`, `POST /analyses` |
-| `/resume` | Drag-and-drop upload, parsing progress over SSE, editable profile cards with confidence flags, confirm | `POST /resumes`, `GET /jobs/{id}/events`, `GET/PATCH /resumes/{id}/profile`, `GET /skills` |
+| `/resume` | Drag-and-drop upload (the API accepts PDF only since step 4; the screen's file picker follows in step 6), parsing progress over SSE, editable profile cards with confidence flags, confirm | `POST /resumes`, `GET /jobs/{id}/events`, `GET/PATCH /resumes/{id}/profile`, `GET /skills` |
 | `/analysis/:id` | Step tracker; match; below-threshold view or outlook; Why (SHAP waterfall, companion detail); skills plan | `GET /analyses/{id}`, `GET /analyses/{id}/events`, `POST /analyses/{id}/explain`, `POST /recommendations/{id}/progress` |
 | `/plan` | The skills plan of an analysis, with tick-off | as above |
 | `/history` | Timeline of résumé versions and analyses, match and outlook side by side | `GET /resumes`, `GET /analyses`, `GET /analyses/{id}` |

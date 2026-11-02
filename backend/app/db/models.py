@@ -794,12 +794,15 @@ class Analysis(Base):
             _in("threshold_policy", THRESHOLD_POLICIES), name="ck_analyses_threshold_policy"
         ),
         # A legacy analysis is never rewritten: one under the fixed threshold is a new row.
-        UniqueConstraint(
+        # Failed rows are left out, so a retry adds a row and the failed one is kept (0013).
+        Index(
+            "uq_analyses_version_active",
             "student_id",
             "resume_text_hash",
             "posting_version_id",
             "threshold_policy",
-            name="uq_analyses_version_policy",
+            unique=True,
+            postgresql_where="status <> 'failed'",
         ),
     )
 

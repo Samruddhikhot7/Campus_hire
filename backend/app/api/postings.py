@@ -16,7 +16,16 @@ from fastapi import APIRouter, Query, Response, status
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.deps import AdminDep, DbDep, EditorDep, MlClientDep, PageDep, PrincipalDep, paginate
+from app.api.deps import (
+    AdminDep,
+    DbDep,
+    EditorDep,
+    MlClientDep,
+    PageDep,
+    Principal,
+    PrincipalDep,
+    paginate,
+)
 from app.core.problems import ProblemError
 from app.core.threshold import SIMILARITY_THRESHOLD
 from app.db.models import Company, JobPosting, PostingSkill, Skill
@@ -123,7 +132,12 @@ def _skill_rows(db: Session, body: PostingIn, version_id: uuid.UUID) -> list[Pos
 
 
 def _new_version(
-    db: Session, body: PostingIn, posting_id: uuid.UUID, version: int, author: uuid.UUID
+    db: Session,
+    body: PostingIn,
+    posting_id: uuid.UUID,
+    version: int,
+    author: uuid.UUID,
+    visible: bool,
 ) -> JobPosting:
     if body.match_threshold is not None and body.match_threshold != SIMILARITY_THRESHOLD:
         raise ProblemError(
@@ -145,7 +159,9 @@ def _new_version(
         drive_date=body.drive_date,
         eligibility=body.eligibility.model_dump(exclude_none=True),
         match_threshold=None,  # deprecated column, kept for history; never read
-        visible_to_students=body.visible_to_students,
+        visible_to_students=visible
+        if body.visible_to_students is None
+        else body.visible_to_students,
         valid_until=body.valid_until,
         status=body.status,
         created_by=author,
@@ -248,7 +264,7 @@ def list_versions(posting_id: uuid.UUID, db: DbDep, _: AdminDep) -> list[Posting
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_posting(body: PostingIn, response: Response, db: DbDep, editor: EditorDep) -> PostingOut:
-    row = _new_version(db, body, uuid.uuid4(), 1, editor.id)
+    row = _new_version(db, body, uuid.uuid4(), 1, editor.id, visible=False)  # unpublished
     audit.record(db, editor, "posting.create", "posting", row.posting_id, detail={"version": 1})
     db.commit()
     response.headers["Location"] = f"/api/v1/postings/{row.posting_id}"
@@ -269,7 +285,9 @@ def update_posting(
         )
     current.is_current = False
     db.flush()
-    row = _new_version(db, body, posting_id, current.version + 1, editor.id)
+    row = _new_version(
+        db, body, posting_id, current.version + 1, editor.id, visible=current.visible_to_students
+    )
     audit.record(
         db, editor, "posting.update", "posting", posting_id, detail={"version": row.version}
     )
@@ -284,6 +302,41 @@ def archive_posting(posting_id: uuid.UUID, db: DbDep, editor: EditorDep) -> Resp
     audit.record(db, editor, "posting.archive", "posting", posting_id)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _set_visibility(
+    db: Session, posting_id: uuid.UUID, editor: Principal, visible: bool
+) -> PostingOut:
+    """Publish or unpublish the current version in place: visibility is state, not content, so
+    no new version is made and its matches stay current. Applications already made are kept."""
+    current = current_posting(db, posting_id, admin=True)
+    if visible and current.status == "archived":
+        raise ProblemError(409, "posting_archived", "An archived posting cannot be published")
+    if visible and current.status != "open":
+        raise ProblemError(
+            409,
+            "posting_not_open",
+            "Only an open posting can be published",
+            posting_status=current.status,
+        )
+    if current.visible_to_students != visible:
+        current.visible_to_students = visible
+        action = "posting.publish" if visible else "posting.unpublish"
+        audit.record(db, editor, action, "posting", posting_id, detail={"version": current.version})
+        db.commit()
+    return _reload(db, current.id)
+
+
+@router.post("/{posting_id}/publish")
+def publish_posting(posting_id: uuid.UUID, db: DbDep, editor: EditorDep) -> PostingOut:
+    """Students can see and apply to the posting (admin editors only)."""
+    return _set_visibility(db, posting_id, editor, visible=True)
+
+
+@router.post("/{posting_id}/unpublish")
+def unpublish_posting(posting_id: uuid.UUID, db: DbDep, editor: EditorDep) -> PostingOut:
+    """Students no longer see it or apply; existing applications are kept (admin editors only)."""
+    return _set_visibility(db, posting_id, editor, visible=False)
 
 
 @router.post("/{posting_id}/extract-skills")

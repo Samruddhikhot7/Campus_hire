@@ -73,7 +73,7 @@ evaluation → placement outlook or recommendations.
    analysis.
 2. **Companies and postings.** Only published postings are listed, with the job description,
    mandatory and preferred skills and closing date.
-3. **Apply.** *Proposed, not built.* Creates one student application for (student, posting)
+3. **Apply.** *Built (step 4); screen in step 6.* Creates one student application for (student, posting)
    and starts an analysis of the student's latest confirmed résumé against the posting's
    current version. Applying needs active consent, including the purpose of sharing the
    résumé with the placement office.
@@ -97,7 +97,7 @@ evaluation → placement outlook or recommendations.
    is promoted and the gate allows (synthetic: banner and `scope_note`), otherwise the
    readiness score. S5 SHAP section explanation when available. S6 recommendations
    (Method 1, and Method 2 what-if only when a probability was served).
-8. **Application history.** *Proposed, not built.* Every application with its posting,
+8. **Application history.** *API built (step 4); screen in step 6.* Every application with its posting,
    date, status, latest similarity score, passed or not, and the outlook if any, linked to
    every analysis behind it.
 
@@ -120,10 +120,11 @@ qualified applicants → review résumés.
 * **Companies and postings.** As built (`/companies`, `/postings`, extract skills, versions).
   The per-posting similarity-threshold field is removed from the form; the threshold is shown
   read-only as "fixed at 25 (project policy, not validated)".
-* **Publish and unpublish.** *Proposed, not built:* explicit actions. Publish sets
-  `status = open` and `visible_to_students = true`; unpublish sets `visible_to_students =
-  false`. A new posting starts unpublished. Unpublishing stops new applications and keeps
-  existing ones.
+* **Publish and unpublish.** *Built (step 4); controls in step 7.* Publish sets
+  `visible_to_students = true` on an open posting (archived or closed: 409); unpublish sets it
+  false. Both change the current version in place. A new posting starts unpublished, and an
+  edit without the field keeps the current state. Unpublishing stops new applications and
+  keeps existing ones.
 * **Applicants.** *Proposed, not built:* per posting, three views: all applicants, qualified
   applicants (latest score ≥ 25) ranked by similarity then outlook, and applicants below the
   threshold, shown separately. Each row has the similarity breakdown, the outlook with its
@@ -144,21 +145,21 @@ qualified applicants → review résumés.
 
 | Change | Endpoint | Notes |
 | --- | --- | --- |
-| New | `POST /applications` `{posting_id}` | Student. 201 with the application and a 202-style analysis link. 409 if the posting is unpublished, closed, past `valid_until`, the profile is unconfirmed or consent is missing. Idempotent on (student, posting) |
-| New | `GET /applications`, `GET /applications/{id}` | Student: own application history with each analysis |
-| New | `POST /applications/{id}/reanalyse` | Student: new analysis with the latest confirmed résumé, same application |
-| New | `POST /postings/{id}/publish`, `POST /postings/{id}/unpublish` | Admin editor, audited |
+| New | `POST /applications` `{posting_id}` | Student. 201 with the application and its analysis link. 404 if the posting is not published; 409 `already_applied`, `consent_required`, `resume_required` or `profile_not_confirmed` (**built**, step 4) |
+| New | `GET /applications`, `GET /applications/{id}` | Student: own application history with each analysis, failed ones included (**built**, step 4) |
+| New | `POST /applications/{id}/reanalyse` | Student: new analysis with the latest résumé, same application; 409 `analysis_unchanged` or `posting_not_open` (**built**, step 4) |
+| New | `POST /postings/{id}/publish`, `POST /postings/{id}/unpublish` | Admin editor, audited (**built**, step 4) |
 | New | `GET /admin/postings/{id}/applicants?threshold_status=passed\|below\|all` | Admin. Pagination, CSV with the SIMULATION line when outlooks are synthetic |
 | New | `GET /admin/applications/{id}/resume` | Admin, purpose required, audited. Editors: masked text and profile; viewers: academics and skills only |
 | New | `GET /admin/applications/{id}/resume/file` | Admin editor only, purpose required, audited. The original PDF, `Content-Disposition: attachment`, `Cache-Control: no-store`. 403 for viewers; 404 if the student deleted the résumé |
-| Changed | `POST /resumes` | PDF only: other types answer 415 `unsupported_file_type`. The parser and ml-service `/parse` keep DOCX and TXT |
-| Changed | `POST /analyses` | Keeps working; it gains an optional `application_id` (step 4). S3 uses the fixed 0.25 (**built**, step 2) |
+| Changed | `POST /resumes` | PDF only: other types answer 415 `unsupported_file_type`. The parser and ml-service `/parse` keep DOCX and TXT (**built**, step 4) |
+| Changed | `POST /analyses` | Keeps working and never creates or links an application; failed analyses are kept and a retry adds a row (**built**, step 4). S3 uses the fixed 0.25 (**built**, step 2) |
 | Changed | `POST /predictions` | Uses the fixed 0.25. The 409 `match_threshold_not_set` code is retired; `below_match_threshold` stays (**built**, step 2) |
 | Changed | `GET /postings`, `PUT /postings/{id}` | `match_threshold` is refused on write unless empty or 0.25 (422 `threshold_fixed`) and returned as the fixed 0.25, read-only, with `threshold_source` (**built**, step 2) |
 | Changed | Similarity in responses | Adds `score_100` (floor of 100 × score) beside the 0-to-1 `score` (**built**, step 2) |
 | Unchanged | `/matches`, `/recommendations`, `/predictions/{id}/explanation`, every `/admin/models*`, `/admin/placement-study*`, `/me*`, `/resumes*` | |
 
-### Database changes (proposed, not built; new Alembic migrations only, none edited)
+### Database changes (built: migrations 0012 and 0013; none edited)
 
 * New table `student_applications`: id, student_id, posting_id (stable), posting_version_id
   applied to, resume_id at apply time, latest_analysis_id, status (submitted, withdrawn),
@@ -170,14 +171,16 @@ qualified applicants → review résumés.
   for new rows, `legacy` for rows made under the old per-posting or 0.5 threshold). The unique
   key becomes (student, résumé text hash, posting version, threshold policy), so a legacy
   analysis is never rewritten; the Apply workflow only uses `fixed_0.25` analyses. Analyses
-  are append-only.
+  are append-only. Migration 0013 makes that key a partial unique index that leaves failed
+  rows out, so a failed analysis is kept and a retry adds a new row.
 * `job_postings.match_threshold` is deprecated: kept for history, no longer read. The
   `visible_to_students` server default changes to false for new postings.
 * `applications` (placement outcome records) is unchanged and never written by the Apply
   action. An admin may later link a verified outcome to a student application; only the
   outcome record ever becomes a label.
-* The `consents` purposes gain "share my résumé with the placement office when I apply"
-  (a new policy version).
+* The `consents` purposes gain "share my résumé with the placement office when I apply";
+  the policy version moves to `draft-2` (a setting, no schema change), so students consent
+  again.
 
 ### Navigation (approved 2026-11-02; *proposed, not built*)
 
@@ -613,8 +616,8 @@ A versioned REST API under `/api/v1`, built with FastAPI. Anything slow (parsing
 | Match | `POST /matches`, `GET /matches/{id}` | Similarity with breakdown for a résumé and posting | Student, admin |
 | Roles | `POST /roles/classify` | Role suitability probabilities for a résumé | Student, admin |
 | Prediction | `POST /predictions`, `GET /predictions/{id}` | Placement probability or readiness score, with the gate status; refused (409) unless the match reaches the posting's `match_threshold` ([workflow.md](workflow.md#step-4-screening)). Superseded 2026-11-02: refused unless the similarity score is at least the fixed 0.25 | Student, admin |
-| Applications | `POST /applications`, `GET /applications`, `GET /applications/{id}`, `POST /applications/{id}/reanalyse` | Apply, application history, re-analysis (*proposed, not built*, 2026-11-02) | Student |
-| Postings | `POST /postings/{id}/publish`, `POST /postings/{id}/unpublish` | Publish control (*proposed, not built*) | Admin editor |
+| Applications | `POST /applications`, `GET /applications`, `GET /applications/{id}`, `POST /applications/{id}/reanalyse` | Apply, application history, re-analysis (**built**, step 4) | Student |
+| Postings | `POST /postings/{id}/publish`, `POST /postings/{id}/unpublish` | Publish control (**built**, step 4) | Admin editor |
 | Admin | `GET /admin/postings/{id}/applicants`, `GET /admin/applications/{id}/resume` | Applicants split by threshold; résumé review with purpose (*proposed, not built*) | Admin |
 | Prediction | `GET /predictions/{id}/explanation` | SHAP contributions and summary | Student, admin |
 | Skills | `GET /recommendations`, `POST /recommendations/{id}/progress` | Gap list, learning path, tick-off | Student |

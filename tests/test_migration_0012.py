@@ -248,9 +248,11 @@ def test_new_constraints(clean_db: None) -> None:
         _analysis(conn, posting, resume)  # no policy given: NOT NULL, there is no server default
 
     # Going back to 0011 would lose the application: the downgrade refuses and changes nothing.
+    with engine.begin() as conn:
+        head = conn.scalar(text("SELECT version_num FROM alembic_version"))
     engine.dispose()
     with pytest.raises(RuntimeError, match="refusing to downgrade 0012"):
         command.downgrade(ALEMBIC, "0011")
     with get_engine().begin() as conn:
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0012"
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == head
         assert conn.scalar(text("SELECT count(*) FROM student_applications")) == 1

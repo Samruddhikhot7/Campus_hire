@@ -27,6 +27,7 @@ from typing import Any, Protocol
 
 from rq import Queue, Retry, get_current_job
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -45,6 +46,7 @@ from app.db.models import (
     ResumeText,
     SimilarityResult,
     Skill,
+    StudentApplication,
 )
 from app.db.session import get_sessionmaker
 from app.services import explanations, predictions, recommendations, skill_report
@@ -161,15 +163,45 @@ def resume_version_hash(db: Session, resume: Resume, prof: dict[str, Any]) -> st
 # ----------------------------------------------------------------------------- POST
 
 
+def _link(row: Analysis, application: StudentApplication) -> None:
+    """Attach an analysis to an application and make it the latest one. Only the link and the
+    pointer change; the analysis itself is never rewritten."""
+    if row.application_id not in (None, application.id):
+        raise ProblemError(409, "analysis_linked", "This analysis belongs to another application")
+    row.application_id = application.id
+    application.latest_analysis_id = row.id
+
+
+def _same_version(
+    db: Session, student_id: uuid.UUID, version_hash: str, posting: JobPosting
+) -> Analysis | None:
+    """The analysis of this résumé version and posting version under the fixed threshold that
+    has not failed (failed attempts are kept beside it, migration 0013)."""
+    return db.scalar(
+        select(Analysis).where(
+            Analysis.student_id == student_id,
+            Analysis.resume_text_hash == version_hash,
+            Analysis.posting_version_id == posting.id,
+            Analysis.threshold_policy == THRESHOLD_POLICY,
+            Analysis.status != "failed",
+        )
+    )
+
+
 def create(
     db: Session,
     resume: Resume,
     posting: JobPosting,
     student_id: uuid.UUID,
     queue: AnalysisQueue,
+    application: StudentApplication | None = None,
 ) -> tuple[Analysis, bool]:
     """The stored analysis for this résumé version and posting version, or a new queued one.
-    Returns (analysis, created)."""
+    Returns (analysis, created). A failed earlier attempt is kept and a new row is added.
+
+    With `application` (apply and re-analyse, app/services/applications.py) the analysis is
+    linked to it and becomes its latest analysis, in the same transaction. A stored analysis
+    that no application holds yet is linked rather than repeated."""
     if resume.parse_status != "parsed":
         raise ProblemError(409, "resume_not_parsed", "The résumé has not been parsed")
     prof = profile(db, resume)
@@ -179,19 +211,12 @@ def create(
             409, "profile_not_confirmed", CONFIRM_FIRST, CONFIRM_FIRST, unconfirmed=missing
         )
     version_hash = resume_version_hash(db, resume, prof)
-    existing = db.scalar(
-        select(Analysis).where(
-            Analysis.student_id == student_id,
-            Analysis.resume_text_hash == version_hash,
-            Analysis.posting_version_id == posting.id,
-            Analysis.threshold_policy == THRESHOLD_POLICY,
-        )
-    )
-    if existing is not None and existing.status != "failed":
+    existing = _same_version(db, student_id, version_hash, posting)
+    if existing is not None:
+        if application is not None:
+            _link(existing, application)
+            db.commit()
         return existing, False
-    if existing is not None:  # a failed run: try again
-        db.delete(existing)
-        db.flush()
     row = Analysis(
         id=uuid.uuid4(),
         student_id=student_id,
@@ -216,7 +241,21 @@ def create(
     db.flush()
     row.job_id = job.id
     db.add(row)
-    db.commit()
+    if application is not None:
+        db.flush()
+        _link(row, application)
+    try:
+        db.commit()
+    except IntegrityError:  # the same analysis was started at the same moment
+        db.rollback()
+        if application is not None:
+            raise ProblemError(
+                409, "analysis_in_progress", "This analysis is already starting; try again"
+            ) from None
+        again = _same_version(db, student_id, version_hash, posting)
+        if again is None:
+            raise
+        return again, False
     queue.enqueue_analysis(job.id)
     return row, True
 

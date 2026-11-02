@@ -7,6 +7,7 @@ from app.api.admin import router as admin_router
 from app.api.admin_reports import router as admin_reports_router
 from app.api.analyses import router as analyses_router
 from app.api.annotations import router as annotations_router
+from app.api.applications import router as applications_router
 from app.api.companies import router as companies_router
 from app.api.experiments import router as experiments_router
 from app.api.feedback import router as feedback_router
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(predictions_router, prefix=API_PREFIX)
     app.include_router(models_router, prefix=API_PREFIX)
     app.include_router(recommendations_router, prefix=API_PREFIX)
+    app.include_router(applications_router, prefix=API_PREFIX)
     app.include_router(admin_reports_router, prefix=API_PREFIX)
     app.include_router(feedback_router, prefix=API_PREFIX)
     app.include_router(companies_router, prefix=API_PREFIX)

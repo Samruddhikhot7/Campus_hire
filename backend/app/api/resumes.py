@@ -27,11 +27,18 @@ from app.schemas.resumes import (
 from app.services import idempotency
 from app.services.parsing_job import JOB_TYPE
 from ml.parsing.profile_fields import ALLOWED_FIELDS, validate_field_value
-from ml.parsing.validation import FileRejectedError, RejectCode, validate_upload
+from ml.parsing.validation import (
+    FileRejectedError,
+    FileType,
+    RejectCode,
+    file_type_from_name,
+    validate_upload,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
+PDF_ONLY = "upload your résumé as a PDF file"
 _REJECT_STATUS = {
     RejectCode.TOO_LARGE: status.HTTP_413_CONTENT_TOO_LARGE,
     RejectCode.UNSUPPORTED_TYPE: status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
@@ -58,13 +65,16 @@ def upload_resume(
     settings: SettingsDep,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> UploadAccepted:
-    """Upload a PDF, DOCX or TXT résumé (max 5 MB). Parsing runs as a background job. Send an
-    Idempotency-Key header to make a retried upload return the first answer."""
+    """Upload a PDF résumé (max 5 MB); any other type is refused with 415. Parsing runs as a
+    background job. Send an Idempotency-Key header to make a retried upload return the first
+    answer. The parser itself keeps DOCX and TXT for the college import and its evaluation."""
     if (seen := idempotency.replay(db, student_id, idempotency_key, "/resumes")) is not None:
         response.headers["Location"] = seen.response["job_url"]
         return UploadAccepted.model_validate(seen.response)
     data = file.file.read(settings.max_upload_bytes + 1)
     try:
+        if file_type_from_name(file.filename or "") is not FileType.PDF:
+            raise FileRejectedError(RejectCode.UNSUPPORTED_TYPE, PDF_ONLY)
         checked = validate_upload(file.filename or "", data, settings.max_upload_bytes)
     except FileRejectedError as exc:
         raise ProblemError(

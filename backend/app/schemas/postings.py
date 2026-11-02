@@ -63,7 +63,11 @@ class PostingIn(BaseModel):
         description="read-only: the similarity threshold is fixed at 0.25 for every posting "
         "(CLAUDE.md rule 11). Leave it out; any other value is refused with 422 threshold_fixed",
     )
-    visible_to_students: bool = True
+    visible_to_students: bool | None = Field(
+        default=None,
+        description="omitted: a new posting starts unpublished and an edit keeps the current "
+        "state. Publish and unpublish with POST /postings/{id}/publish and /unpublish",
+    )
     valid_until: date | None = None
 
 

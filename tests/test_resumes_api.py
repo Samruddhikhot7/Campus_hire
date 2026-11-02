@@ -115,14 +115,26 @@ def upload_and_parse(client: TestClient, queue: RecordingQueue, name: str) -> di
 # ----------------------------------------------------------------------------- upload
 
 
+@pytest.mark.parametrize("name", ["FIXTURE_resume.docx", "FIXTURE_resume.txt"])
+def test_student_upload_is_pdf_only(api: TestClient, queue: RecordingQueue, name: str) -> None:
+    """DOCX and TXT are refused at the student upload (415); the parser still reads them for the
+    college import and the parser evaluation (tests/test_parsing_fixtures.py)."""
+    response = upload(api, name)
+    assert response.status_code == 415
+    assert response.json()["code"] == "unsupported_file_type"
+    assert queue.job_ids == []  # nothing stored, nothing queued
+    assert api.get(f"{API}/resumes").json() == []
+    renamed = upload(api, "resume.pdf", fixture_bytes(name))  # a non-PDF named .pdf
+    assert renamed.status_code == 415
+    assert renamed.json()["code"] == "content_does_not_match_extension"
+
+
 @pytest.mark.parametrize(
     "name",
     [
         "FIXTURE_resume_text.pdf",
         "FIXTURE_resume_two_column.pdf",
         "FIXTURE_resume_scanned.pdf",
-        "FIXTURE_resume.docx",
-        "FIXTURE_resume.txt",
     ],
 )
 def test_parseable_fixtures_end_parsed(api: TestClient, queue: RecordingQueue, name: str) -> None:
@@ -169,8 +181,8 @@ def test_wrong_type_upload_is_415(api: TestClient, queue: RecordingQueue) -> Non
 
 
 def test_duplicate_upload_is_409(api: TestClient, queue: RecordingQueue) -> None:
-    first = upload(api, "FIXTURE_resume.txt").json()
-    again = upload(api, "FIXTURE_resume.txt")
+    first = upload(api, "FIXTURE_resume_text.pdf").json()
+    again = upload(api, "FIXTURE_resume_text.pdf")
     assert again.status_code == 409
     assert again.json()["resume_id"] == first["resume_id"]
 
@@ -181,7 +193,7 @@ def test_requires_identity(api: TestClient) -> None:
 
 
 def test_other_students_cannot_see_a_resume(api: TestClient, queue: RecordingQueue) -> None:
-    body = upload_and_parse(api, queue, "FIXTURE_resume.txt")
+    body = upload_and_parse(api, queue, "FIXTURE_resume_text.pdf")
     other = {"X-Dev-Student-Id": str(OTHER_STUDENT)}
     assert api.get(f"{API}/resumes/{body['resume_id']}", headers=other).status_code == 404
     assert api.get(f"{API}/resumes/{body['resume_id']}/profile", headers=other).status_code == 404
@@ -258,7 +270,7 @@ def test_patch_stores_edits_with_confirmed_by_student(
 def test_patch_refuses_bad_academic_and_other_values(
     api: TestClient, queue: RecordingQueue, fields: dict[str, str], code: str
 ) -> None:
-    body = upload_and_parse(api, queue, "FIXTURE_resume.txt")
+    body = upload_and_parse(api, queue, "FIXTURE_resume_text.pdf")
     url = f"{API}/resumes/{body['resume_id']}/profile"
     education = next(i for i in api.get(url).json()["items"] if i["item_type"] == "education")
     response = api.patch(url, json={"items": [{"id": education["id"], "fields": fields}]})
@@ -267,7 +279,7 @@ def test_patch_refuses_bad_academic_and_other_values(
 
 
 def test_patch_remove_item(api: TestClient, queue: RecordingQueue) -> None:
-    body = upload_and_parse(api, queue, "FIXTURE_resume.txt")
+    body = upload_and_parse(api, queue, "FIXTURE_resume_text.pdf")
     url = f"{API}/resumes/{body['resume_id']}/profile"
     items = api.get(url).json()["items"]
     response = api.patch(url, json={"items": [{"id": items[0]["id"], "remove": True}]})
@@ -281,7 +293,7 @@ def test_patch_remove_item(api: TestClient, queue: RecordingQueue) -> None:
 def test_delete_removes_rows_and_file(
     api: TestClient, queue: RecordingQueue, api_settings: Settings
 ) -> None:
-    body = upload_and_parse(api, queue, "FIXTURE_resume.txt")
+    body = upload_and_parse(api, queue, "FIXTURE_resume_text.pdf")
     resume_id = uuid.UUID(body["resume_id"])
     with get_sessionmaker()() as session:
         uri = session.get(Resume, resume_id).file_uri  # type: ignore[union-attr]
@@ -301,7 +313,7 @@ def test_delete_removes_rows_and_file(
 
 
 def test_job_events_stream(api: TestClient, queue: RecordingQueue) -> None:
-    body = upload_and_parse(api, queue, "FIXTURE_resume.txt")
+    body = upload_and_parse(api, queue, "FIXTURE_resume_text.pdf")
     with api.stream("GET", body["events_url"]) as response:
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
@@ -313,7 +325,7 @@ def test_job_events_stream(api: TestClient, queue: RecordingQueue) -> None:
 
 
 def test_deleted_resume_ends_job_without_retry(api: TestClient, queue: RecordingQueue) -> None:
-    response = upload(api, "FIXTURE_resume.txt").json()
+    response = upload(api, "FIXTURE_resume_text.pdf").json()
     api.delete(f"{API}/resumes/{response['resume_id']}")
     parsing_job.run_parse_job(response["job_id"])
     job = api.get(response["job_url"]).json()
@@ -386,7 +398,7 @@ def test_worker_retries_a_failed_job_twice(
 
 
 def test_student_can_edit_stated_cgpa(api: TestClient, queue: RecordingQueue) -> None:
-    body = upload_and_parse(api, queue, "FIXTURE_resume.txt")
+    body = upload_and_parse(api, queue, "FIXTURE_resume_text.pdf")
     url = f"{API}/resumes/{body['resume_id']}/profile"
     education = next(i for i in api.get(url).json()["items"] if i["item_type"] == "education")
     response = api.patch(url, json={"items": [{"id": education["id"], "fields": {"cgpa": 8.4}}]})

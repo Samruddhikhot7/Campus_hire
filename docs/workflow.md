@@ -5,15 +5,48 @@ How the seven steps of the app map to screens and endpoints. All paths are under
 | Step | Who | Screen | Endpoints |
 | --- | --- | --- | --- |
 | 1. Add or update a company and its job description | Admin editor | Admin › Companies and postings | `POST /postings`, `PUT /postings/{id}` (new version), `POST /postings/{id}/extract-skills` |
-| 2. Upload or update a résumé, confirm the profile | Student | Student › 1 and 2 | `POST /resumes`, `GET /jobs/{id}`, `GET`/`PATCH /resumes/{id}/profile` |
+| 2. Upload or update a résumé (PDF only), confirm the profile | Student | Student › 1 and 2 | `POST /resumes`, `GET /jobs/{id}`, `GET`/`PATCH /resumes/{id}/profile` |
+| 2a. Apply to a published posting; the analysis runs | Student | (step 6 screens) | `POST /applications`, `GET /applications`, `GET /applications/{id}`, `POST /applications/{id}/reanalyse` |
 | 3. Compare the résumé with the job description | Student | Student › 3 | `POST /matches`, `GET /matches/{id}` |
 | 4. Screen on the posting's threshold, then the outlook | Student | Student › 4 | `POST /predictions`, `GET /predictions/{id}` |
 | 5. Explain the outlook | Student | Student › 5 | `GET /predictions/{id}/explanation` |
 | 6. Skills to focus on and to improve | Student | Student › 6 | `GET /recommendations?resume_id=&posting_id=`, `POST /recommendations/{id}/progress` |
 | 7. Admin analysis | Admin | Admin › Placement models, College dataset | `GET /admin/placement-study`, `GET /admin/models/candidates`, `GET /admin/college-check` |
 
-Students see an open posting as soon as it is saved. Postings are entered as the company
-supplied them; the app never writes job descriptions.
+A new posting starts **unpublished**; an admin editor publishes it (`POST /postings/{id}/publish`)
+and can unpublish it (`/unpublish`). Postings are entered as the company supplied them; the
+app never writes job descriptions.
+
+## Student applications
+
+`app/services/applications.py`, table `student_applications` (CLAUDE.md rule 12). It is never
+the `applications` table, which holds verified placement outcomes (training labels).
+
+* **Apply** (`POST /applications {posting_id}`): student role, active consent, a published
+  posting (unpublished, closed, archived or unknown: 404, so nothing hidden is revealed), the
+  student's latest parsed résumé with a fully confirmed profile. One application per student
+  and posting (409 `already_applied`). The application and its first analysis are committed
+  together; if the analysis cannot start (for example 409 `profile_not_confirmed`) nothing is
+  stored. A stored analysis of the same résumé and posting version that no application holds
+  yet is linked rather than repeated. 201, `Location: /api/v1/applications/{id}`.
+* **A plain `POST /analyses`** never creates or links an application.
+* **Re-analyse** (`POST /applications/{id}/reanalyse`): the latest parsed résumé against the
+  posting's current version, which must still be published (else 409 `posting_not_open`). It
+  adds a new analysis and moves `latest_analysis_id` (202). If nothing changed since the latest
+  analysis (same résumé version, same posting version, not failed), there is nothing new to
+  compute: 409 `analysis_unchanged` with that `analysis_id`. After a failure the same inputs
+  give a new analysis.
+* **History** (`GET /applications/{id}`): the latest analysis in full (the bundle below) and
+  `history[]`, every linked analysis newest first, failed ones included, each with its status,
+  similarity, outlook kind (`probability` or `readiness`; none below the threshold) and error
+  code. Analyses are never rewritten; only the application's pointer moves.
+* **Qualification** comes from the latest analysis: `pending`, `qualified` (raw score ≥ 0.25),
+  `below_threshold` or `analysis_failed`.
+* **Isolation.** A student reads only their own applications; another student's id answers
+  404. Admins get 403 on these routes (their applicant views are step 5).
+* **Unpublishing** a posting keeps every application made to it.
+* **Audit.** `application.create` and `application.reanalyse`; `posting.publish` and
+  `posting.unpublish`. `/me/export` includes the applications.
 
 ## Step 3: the match
 
@@ -93,13 +126,16 @@ One analysis covers one résumé version and one posting version (`app/services/
 table `analyses`).
 
 * **Requirements.** It needs the student role, active consent (`POST /me/consents` for policy
-  `draft-1`) and a confirmed profile: every item and every skill. Otherwise the answer is 409
+  `draft-2`, which adds sharing with the placement office when applying) and a confirmed profile: every item and every skill. Otherwise the answer is 409
   "confirm your profile first".
 * **Threshold policy.** Analyses made before 2026-11-02 keep `threshold_policy: legacy` and
   their stored gate (the per-posting or 0.5 threshold of the time). They are never reused or
   rewritten: the same résumé and posting version now get a new `fixed_0.25` analysis.
 * **Idempotent.** The same masked text with the same confirmed profile, against the same posting
   version, returns the stored analysis (200). A new analysis answers 202 with a Location header.
+* **Failed analyses are kept** (migration 0013). A failed run keeps `status: failed` and a short
+  error code in `error` (for example `ml_unavailable`; never a trace or a message). A retry adds
+  a new row beside it; the unique key leaves failed rows out.
 * **The job** runs on the `predict` queue:
 
   | Stage | What it does | Statuses |
@@ -133,7 +169,10 @@ table `analyses`).
 ## Governance and conventions
 
 * **Visibility.** Students see a posting only when it is open, `visible_to_students`, not past
-  `valid_until`, and its company is active. It is read fresh on every request
+  `valid_until`, and its company is active. New postings start unpublished; a `PUT` that leaves
+  out `visible_to_students` keeps the current value. Publish and unpublish (admin editors only)
+  change the current version in place, so its matches stay current; an archived or closed
+  posting cannot be published (409). It is read fresh on every request
   (`Cache-Control: no-store`).
 * **Audit log.** Every company, posting, consent, model, override, import and real-data-check
   write goes to `audit_log`. So does every view of one student, which also needs a stated

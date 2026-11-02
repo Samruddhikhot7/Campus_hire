@@ -49,6 +49,10 @@ DESCRIPTION = (FIXTURES / "FIXTURE_resume.txt").exists() and (
 )
 
 
+CONSENT = {
+    "granted": True,
+    "policy_version": Settings.model_fields["consent_policy_version"].default,
+}
 # The FIXTURE résumé shows Python, SQL and React: this posting scores above the fixed 0.25.
 MATCHING_SKILLS = [
     {"skill": "Python", "requirement_type": "mandatory", "weight": 1.0},
@@ -124,12 +128,7 @@ def student_ready(api: TestClient, headers: dict[str, str] | None = None) -> str
     from app.services import parsing_job
 
     h = headers or {}
-    assert (
-        api.post(
-            f"{API}/me/consents", json={"granted": True, "policy_version": "draft-1"}, headers=h
-        ).status_code
-        == 201
-    )
+    assert api.post(f"{API}/me/consents", json=CONSENT, headers=h).status_code == 201
     data = (FIXTURES / "FIXTURE_resume_text.pdf").read_bytes()
     up = api.post(f"{API}/resumes", files={"file": ("FIXTURE_resume_text.pdf", data)}, headers=h)
     assert up.status_code == 202, up.text
@@ -373,7 +372,7 @@ def test_edited_posting_is_visible_on_the_next_request(api: TestClient) -> None:
 def test_consent_log_and_export_are_the_students_own(api: TestClient) -> None:
     import_fixture_taxonomy(api)
     rid = student_ready(api)
-    withdraw = {"granted": False, "policy_version": "draft-1"}
+    withdraw = {**CONSENT, "granted": False}
     assert api.post(f"{API}/me/consents", json=withdraw).status_code == 201
     me = api.get(f"{API}/me").json()
     assert me["consent"]["active"] is False
@@ -577,10 +576,11 @@ def test_study_run_refuses_without_provenance(api: TestClient) -> None:
 
 
 def test_upload_idempotency_key(api: TestClient) -> None:
-    data = (FIXTURES / "FIXTURE_resume.txt").read_bytes()
+    data = (FIXTURES / "FIXTURE_resume_text.pdf").read_bytes()
     h = {"Idempotency-Key": "FIXTURE-key-1"}  # gitleaks:allow (test key, not a secret)
-    first = api.post(f"{API}/resumes", files={"file": ("FIXTURE_resume.txt", data)}, headers=h)
-    second = api.post(f"{API}/resumes", files={"file": ("FIXTURE_resume.txt", data)}, headers=h)
+    file = {"file": ("FIXTURE_resume_text.pdf", data)}
+    first = api.post(f"{API}/resumes", files=file, headers=h)
+    second = api.post(f"{API}/resumes", files=file, headers=h)
     assert first.status_code == second.status_code == 202
     assert first.json() == second.json()
 

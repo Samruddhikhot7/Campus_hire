@@ -58,6 +58,7 @@ POSTING = {
         {"skill": "SQL", "requirement_type": "mandatory", "weight": 1.0},
         {"skill": "Docker", "requirement_type": "preferred", "weight": 0.5},
     ],
+    "visible_to_students": True,  # published at creation; new postings default to unpublished
 }
 
 
@@ -156,7 +157,7 @@ def create_posting(api: TestClient, body: dict[str, Any] | None = None) -> dict[
 
 
 def parsed_resume(api: TestClient) -> str:
-    response = upload(api, "FIXTURE_resume.txt")
+    response = upload(api, "FIXTURE_resume_text.pdf")
     assert response.status_code == 202, response.text
     body = response.json()
     parsing_job.run_parse_job(body["job_id"])

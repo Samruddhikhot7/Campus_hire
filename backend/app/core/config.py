@@ -80,7 +80,8 @@ class Settings(BaseSettings):
     similarity_validation_dir: str = "/srv/results/similarity_validation"
 
     # Consent policy students accept before an analysis (POST /me/consents).
-    consent_policy_version: str = "draft-1"
+    # draft-2 (2026-11-02) adds sharing with the placement office when a student applies.
+    consent_policy_version: str = "draft-2"
     # The plain-language purposes shown on the consent screen (GET /me). DRAFT wording: the
     # placement office replaces it, with a new consent_policy_version, before real use.
     consent_purposes: list[str] = [
@@ -88,6 +89,8 @@ class Settings(BaseSettings):
         "Compare your confirmed profile with job descriptions the placement cell publishes.",
         "Estimate a placement outlook when a validated model is available, and explain it.",
         "Suggest skills to work on for a posting you choose.",
+        "When you apply to a posting, share your résumé, your confirmed profile and the analysis "
+        "for that posting with the placement office.",
     ]
     # The similarity threshold is not a setting: it is fixed (app/core/threshold.py, rule 11).
     # Compute the explanation automatically once the prediction is ready (else on demand).

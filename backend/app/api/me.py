@@ -18,6 +18,7 @@ from app.db.models import (
     Resume,
     ResumeSkill,
     Skill,
+    StudentApplication,
 )
 from app.services import audit, consent
 
@@ -108,7 +109,8 @@ def _iso(value: Any) -> str | None:
 @router.get("/me/export")
 def export_me(db: DbDep, principal: PrincipalDep, response: Response) -> dict[str, Any]:
     """Everything stored about the signed-in student: résumé metadata, the profile as confirmed,
-    skills, analyses with their stored stages, the consent log and deletion requests."""
+    skills, analyses with their stored stages, applications, the consent log and deletion
+    requests."""
     _student(principal)
     resumes = list(
         db.scalars(
@@ -157,6 +159,11 @@ def export_me(db: DbDep, principal: PrincipalDep, response: Response) -> dict[st
     deletions = db.scalars(
         select(DeletionRequest).where(DeletionRequest.student_id == principal.id)
     )
+    applied = db.scalars(
+        select(StudentApplication)
+        .where(StudentApplication.student_id == principal.id)
+        .order_by(StudentApplication.applied_at.desc())
+    )
     audit.record(db, principal, "student.export", "student", principal.id)
     db.commit()
     response.headers["Cache-Control"] = "no-store"
@@ -172,9 +179,23 @@ def export_me(db: DbDep, principal: PrincipalDep, response: Response) -> dict[st
                 "posting_version": a.posting_version,
                 "status": a.status,
                 "stages": a.stages,
+                "application_id": str(a.application_id) if a.application_id else None,
+                "threshold_policy": a.threshold_policy,
                 "created_at": _iso(a.created_at),
             }
             for a in analyses
+        ],
+        "applications": [
+            {
+                "application_id": str(a.id),
+                "posting_id": str(a.posting_id),
+                "posting_version_id": str(a.posting_version_id),
+                "resume_id": str(a.resume_id) if a.resume_id else None,
+                "status": a.status,
+                "latest_analysis_id": str(a.latest_analysis_id) if a.latest_analysis_id else None,
+                "applied_at": _iso(a.applied_at),
+            }
+            for a in applied
         ],
         "consents": _consent_log(db, principal),
         "deletion_requests": [
