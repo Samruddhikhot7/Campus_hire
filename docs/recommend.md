@@ -26,6 +26,7 @@ chance of placement.
 | Gap | weight × (1 − evidence / 2) |
 | FOCUS | gap > 0 and evidence 0 |
 | IMPROVE | evidence 1 |
+| Category | `missing`: not confirmed; `weak`: confirmed but only in the skills list (evidence 0); `matched`: named in a project, internship or certification (evidence 1 or 2). Every posting skill is in `skills[]` with its `evidence_category`; the ranking is unchanged |
 | Priority | gap × demand, where demand is the share of currently open postings that list the skill. Mandatory ranks above preferred |
 | Order | A topological sort over `skills.prerequisites` (from prerequisites.csv), with the rank breaking ties. At most 5 skills under each heading |
 | Eligibility | A posting rule (CGPA cut-off, branch, graduation year) is applied only when both the posting and the résumé state a value. Otherwise the answer is "cannot check" |
@@ -33,9 +34,9 @@ chance of placement.
 
 * **"Named"** means a whole-word match of the canonical name or an alias in the item's fields,
   so Java is not found in JavaScript.
-* **Listed-only skills go to FOCUS.** By the rules above, a confirmed skill with no supporting
-  item (evidence 0) is a FOCUS skill. Its `reason` says "listed only", so it can be told apart
-  from a missing one.
+* **Listed-only skills go to FOCUS but are "weak", never "missing".** By the rules above, a
+  confirmed skill with no supporting item (evidence 0) is a FOCUS skill. Its `reason` says
+  "listed only" and its `evidence_category` is `weak` (decision A3, 2026-11-02).
 * **Without prerequisites.csv** the response says "prerequisites.csv has not been loaded:
   ordered by priority only". The taxonomy file's own prerequisite column is not used for
   ordering.
@@ -109,6 +110,27 @@ Method 2 runs.
 | Gate and model fields | `data_provenance`, `data_gate_status`, `model_version` |
 | `scope_note`, `banner` | The scope note; the banner whenever the data is synthetic |
 | Method 1 extras | `eligibility`, `ordering`, `ordering_note`, `rules`, `note` |
+| `skill_categories` | `matched[]`, `weak[]`, `missing[]` (each row: `skill`, `requirement_type`, `weight`, `evidence_level`, `evidence`, `counted_in_similarity`), `counts`, `definitions`, `source` |
+| `job_suggestions` | `items[]` (each: `order`, `code`, `skill`, `requirement_type`, `category`, `text`, `basis`, `resource`, `resource_note`), `n`, `note` |
+
+**Two sources, kept apart.** The categories come from the confirmed profile. The similarity
+score's own matched and missing lists come from the skills the ml-service finds in the résumé
+text. They differ when a student removes a parsed skill or adds one, so each category row says
+whether the similarity score counted it (`counted_in_similarity`; null before any match).
+
+**Job-specific suggestions** (`app/services/skill_report.py`) are fixed templates filled with this
+posting's title and listed skills and the student's own evidence, plus curated resources only.
+Nothing is generated, no skill outside the posting's list is suggested, and the text never tells
+a student to claim a skill they do not have. Order, at most 10:
+
+| Code | When | Rank |
+| --- | --- | --- |
+| `add_or_learn` | A posting skill not on the confirmed skills | mandatory 1, preferred 4 |
+| `add_evidence` | Confirmed, listed only (weak) | mandatory 2, preferred 5 |
+| `not_in_resume_text` | Confirmed, but the similarity score did not find it in the résumé text | mandatory 3, preferred 6 |
+| `strengthen_evidence` | Named in a project only (evidence 1) | 7 |
+
+Ties keep Method 1's rank (mandatory first, then priority).
 
 `POST /recommendations/{id}/progress` with `{"skill": "Docker", "done": true}` marks a listed
 skill done.

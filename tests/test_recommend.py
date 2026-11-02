@@ -89,6 +89,25 @@ def test_gap_focus_improve_and_priority() -> None:
     assert [r["order"] for r in out["focus_skills"]] == [1, 2, 3]
 
 
+def test_every_posting_skill_gets_a_category() -> None:
+    out = run({"Python", "SQL", "React"})
+    category = {r["skill"]: r["evidence_category"] for r in out["skills"]}
+    # Project (Python) and internship (SQL) evidence: matched. Listed only (React): weak, not
+    # missing. Not confirmed (PostgreSQL, JavaScript): missing.
+    assert category == {
+        "Python": "matched",
+        "SQL": "matched",
+        "React": "weak",
+        "PostgreSQL": "missing",
+        "JavaScript": "missing",
+    }
+    # Mandatory first, then priority (gap x demand): Python 0.2, PostgreSQL 0.05, SQL 0.
+    assert [r["skill"] for r in out["skills"]][:3] == ["Python", "PostgreSQL", "SQL"]
+    assert out["rules"]["categories"] == plan.CATEGORIES
+    assert plan.evidence_category(None) == "missing"
+    assert [plan.evidence_category(level) for level in (0, 1, 2)] == ["weak", "matched", "matched"]
+
+
 def test_at_most_five_per_heading() -> None:
     many = [PostingSkill(s.canonical_name, 1.0) for s in TAXONOMY.skills[:9]]
     out = plan.recommend(many, set(), [], TAXONOMY, {}, {}, None, {}, None)

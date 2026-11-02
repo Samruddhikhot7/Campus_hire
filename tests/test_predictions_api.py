@@ -162,6 +162,9 @@ def test_no_prediction_below_the_match_threshold(api: TestClient) -> None:
     assert problem["threshold"] == 0.25
     assert problem["threshold_policy"] == "fixed_0.25"
     assert "not validated" in problem["threshold_source"]
+    assert problem["reasons"]["summary"] == (
+        "Your similarity score is 24 out of 100 and the threshold is 25, so it is 1 point short."
+    )
     assert problem["match_id"] == match_id
     assert problem["recommendations_url"].startswith(f"/api/v1/recommendations?resume_id={rid}")
     with get_sessionmaker()() as session:

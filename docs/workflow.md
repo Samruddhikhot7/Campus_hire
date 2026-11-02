@@ -52,8 +52,9 @@ the simulation banner, and the explanation response repeats it.
 ## Step 6: recommendations
 
 Method 1 (posting gap) and Method 2 (model what-if, asynchronous): see
-[recommend.md](recommend.md). Below the posting's threshold the response has status
-`below_threshold` and still lists the skills to focus on.
+[recommend.md](recommend.md). Below the fixed threshold the response has status
+`below_threshold` and still lists the skills to focus on. Every response with a posting also
+has `skill_categories` (matched, weak, missing) and `job_suggestions`.
 
 ## Step 7: admin analysis
 
@@ -111,7 +112,18 @@ table `analyses`).
   | S6 recommend | Method 1 at once, Method 2 on the recommend queue | ready, pending, below_threshold |
 
 * **Below the threshold** the bundle has `below_threshold: true` and the message "Not a close
-  match for this role yet…". It shows the match breakdown and Method 1 recommendations.
+  match for this role yet…". It shows the match breakdown and Method 1 recommendations. The S3
+  gate payload also stores `reasons` (`app/services/skill_report.py`), so the explanation stays
+  with the analysis:
+  * `summary`: the score out of 100, the threshold and how many points short;
+  * `signals[]`: for skill coverage, wording (TF-IDF) and meaning (BERT), the score, the weight,
+    the exact `contribution` (weight × score) and what it did not add (weight × (1 − score)).
+    The contributions add up to the combined score; the weakest signal comes first;
+  * `reasons[]`: one sentence per signal that lost points, and the mandatory and preferred
+    skills the similarity score did not find, with their share of the posting's skill weight;
+  * `basis`: the stored similarity result they come from.
+
+  The 409 `below_match_threshold` from `POST /predictions` carries the same `reasons`.
 * **Reading the result.** `GET /analyses/{id}` reads the live state of S4 to S6.
   `GET /analyses/{id}/events` streams the stage statuses (server-sent events).
 * **scope_note.** "This outlook was trained on simulated outcomes for one company. For this

@@ -14,6 +14,7 @@ from rq import Queue, Retry, get_current_job
 
 from app.core.config import Settings, get_settings
 from app.core.redis import redis_from_settings
+from app.core.threshold import score_100
 from app.db.models import Job, JobPosting, Resume, SimilarityResult
 from app.db.session import get_sessionmaker
 from app.services.ml_client import HttpMlClient, MlClient, MlServiceError
@@ -68,6 +69,26 @@ def match_payload(resume: Resume, posting: JobPosting) -> dict[str, Any]:
             }
             for ps in posting.skills
         ],
+    }
+
+
+def match_stage(result: SimilarityResult) -> dict[str, Any]:
+    sub = result.subscores or {}
+    signals = sub.get("signals") or {}
+    coverage = signals.get("coverage") or {}
+    return {
+        "match_id": str(result.id),
+        "score": result.score,
+        "score_100": score_100(result.score),
+        "coverage": coverage.get("score"),
+        "lexical": (signals.get("lexical") or {}).get("score"),
+        "semantic": (signals.get("semantic") or {}).get("score"),
+        "matched_skills": coverage.get("matched", []),
+        "missing_skills": coverage.get("missing", []),
+        "weights": sub.get("weights_used"),
+        "weights_status": "validated" if result.weights_validated else "unvalidated",
+        "model_version": result.model_version,
+        "data_provenance": "not_applicable",  # pretrained and unsupervised: no outcome labels
     }
 
 

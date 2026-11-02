@@ -57,7 +57,8 @@ from app.db.models import (
     ResumeText,
     Skill,
 )
-from app.services import model_registry
+from app.services import model_registry, skill_report
+from app.services.match_job import match_stage
 from app.services.ml_client import MlClient, MlServiceError
 from app.services.placement_dataset import latest_match, latest_similarity, stated_academics
 from app.services.taxonomy import db_taxonomy
@@ -143,6 +144,7 @@ def screen(db: Session, resume: Resume, posting: JobPosting) -> None:
             threshold=value,
             threshold_source=source,
             threshold_policy=THRESHOLD_POLICY,
+            reasons=skill_report.low_score_reasons(match_stage(match)),
             recommendations_url=(
                 f"/api/v1/recommendations?resume_id={resume.id}&posting_id={posting.posting_id}"
             ),

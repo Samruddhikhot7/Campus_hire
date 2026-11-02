@@ -10,6 +10,9 @@ methodology). Standard library only (the api computes it); nothing is learned.
   gap        weight x (1 - evidence / 2).
   FOCUS      gap > 0 and evidence 0.
   IMPROVE    evidence 1.
+  category   missing: not confirmed; weak: confirmed but only in the skills list (evidence 0);
+             matched: named in a project, internship or certification (evidence 1 or 2).
+             Every posting skill is in `skills` with its category; the ranking is unchanged.
   priority   gap x demand; demand = share of currently open postings that list the skill.
              Mandatory skills rank above preferred ones, then priority, then name.
   order      a topological sort over the skills' prerequisites (from prerequisites.csv), with
@@ -33,7 +36,7 @@ from ml.placement.readiness import eligibility
 from ml.similarity.coverage import PostingSkill
 from ml.skills.taxonomy import Skill, Taxonomy
 
-VERSION = "recommend-2"
+VERSION = "recommend-3"
 METHOD = "posting_gap"
 SHOW = 5  # "the top 3 to 5 under each heading": every skill when there are fewer
 EVIDENCE_MAX = 2
@@ -47,6 +50,11 @@ EVIDENCE_FIELDS: dict[str, tuple[int, tuple[str, ...]]] = {
     "project": (1, ("title", "technologies", "description")),
     "internship": (2, ("role", "description")),
     "certification": (2, ("title", "issuer")),
+}
+CATEGORIES = {
+    "matched": "named in a project, internship or certification on your résumé",
+    "weak": "on your confirmed skills, but no project, internship or certification names it",
+    "missing": "not on your confirmed skills",
 }
 NO_RESOURCE = "no curated resource yet"
 PREREQUISITES_MISSING = "prerequisites.csv has not been loaded: ordered by priority only"
@@ -106,6 +114,13 @@ def evidence_levels(
                     level = item_level
         out[name] = level
     return out
+
+
+def evidence_category(level: int | None) -> str:
+    """missing (not confirmed), weak (listed only) or matched (project, internship or cert)."""
+    if level is None:
+        return "missing"
+    return "weak" if level == 0 else "matched"
 
 
 def demand(open_postings: Iterable[Iterable[str]]) -> dict[str, float]:
@@ -168,6 +183,7 @@ def recommend(
     )
     focus: list[dict[str, Any]] = []
     improve: list[dict[str, Any]] = []
+    every: list[dict[str, Any]] = []
     for s in posting_skills:
         confirmed = levels[s.canonical_name]
         level = confirmed or 0
@@ -181,6 +197,7 @@ def recommend(
             "weight": s.weight,
             "reason": f"{s.requirement_type} requirement of this posting; {found}",
             "evidence_level": level,
+            "evidence_category": evidence_category(confirmed),
             "confirmed": confirmed is not None,
             "gap": round(gap, 6),
             "demand": round(share, 6),
@@ -188,6 +205,7 @@ def recommend(
             "resource": curated or None,
             "resource_note": None if curated else NO_RESOURCE,
         }
+        every.append(row)
         if gap > 0 and level == 0:
             focus.append(row)
         elif level == 1:
@@ -205,6 +223,7 @@ def recommend(
         "taxonomy_version": taxonomy.version,
         "focus_skills": ordered(focus),
         "improve_skills": ordered(improve),
+        "skills": sorted(every, key=_rank),
         "n_focus": len(focus),
         "n_improve": len(improve),
         "ordering": "prerequisites" if prerequisites else "priority",
@@ -219,6 +238,7 @@ def recommend(
             "gap": "weight x (1 - evidence / 2)",
             "focus": "gap > 0 and evidence 0",
             "improve": "evidence 1",
+            "categories": CATEGORIES,
             "priority": "gap x demand (share of open postings listing the skill); mandatory first",
         },
         "note": NOTE,

@@ -38,7 +38,8 @@ from app.db.models import (
     Skill,
     WhatIfResult,
 )
-from app.services import catalogues, model_registry
+from app.services import catalogues, model_registry, skill_report
+from app.services.match_job import match_stage
 from app.services.placement_dataset import latest_match, profile_items, stated_academics
 from app.services.predictions import scope_note, study_record, trained_for
 from app.services.taxonomy import db_taxonomy
@@ -339,6 +340,17 @@ def response(
         "data_provenance": provenance,
         "scope_note": scope_note(company, trained_for(model)) if uses_model else POSTING_NOTE,
     }
+    if method1 is not None and posting is not None:
+        match = latest_match(db, resume.id, posting.id)
+        found = (
+            {str(r["skill"]) for r in match_stage(match)["matched_skills"]}
+            if match is not None
+            else None
+        )
+        out["skill_categories"] = skill_report.skill_categories(method1["skills"], found)
+        out["job_suggestions"] = skill_report.job_suggestions(
+            posting.title, method1["skills"], found
+        )
     if method1 is not None:
         for key in (
             "eligibility",

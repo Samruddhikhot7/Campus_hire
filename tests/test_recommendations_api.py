@@ -105,6 +105,19 @@ def test_focus_and_improve_for_a_fixture_resume_and_posting(
     assert sql["resource"] is None
     assert sql["resource_note"] == "no curated resource yet"
     assert "mandatory requirement" in sql["reason"]
+    # Skill categories from the confirmed profile: a listed-only skill is weak, not missing.
+    categories = body["skill_categories"]
+    assert names(categories["matched"]) == ["Python"]
+    assert names(categories["weak"]) == ["SQL"]
+    assert names(categories["missing"]) == ["Docker"]
+    assert categories["matched"][0]["counted_in_similarity"] is None  # no match computed yet
+    suggestions = body["job_suggestions"]
+    assert [(i["code"], i["skill"]) for i in suggestions["items"]] == [
+        ("add_evidence", "SQL"),
+        ("add_or_learn", "Docker"),
+        ("strengthen_evidence", "Python"),
+    ]
+    assert suggestions["items"][1]["text"].startswith("FIXTURE Backend Engineer lists Docker")
     assert (
         body["ordering_note"] == "prerequisites.csv has not been loaded: ordered by priority only"
     )
@@ -158,6 +171,8 @@ def test_below_threshold_and_cannot_check(api: TestClient, queue: Any) -> None: 
     body = recommend(api, rid, pid).json()
     assert body["status"] == "below_threshold"
     assert names(body["focus_skills"])  # the skills to focus on are still shown
+    assert body["skill_categories"]["counts"]["missing"] == 3  # nothing confirmed yet
+    assert body["job_suggestions"]["items"]
     edit_stated_cgpa(api, rid, None)
     eligibility = recommend(api, rid, pid).json()["eligibility"]
     assert eligibility["status"] == "cannot_check"

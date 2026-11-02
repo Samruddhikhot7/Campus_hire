@@ -182,6 +182,25 @@ def test_workflow_below_the_threshold(api: TestClient, wired: dict[str, Any]) ->
     assert stages["recommend"]["status"] == "below_threshold"
     rec = stages["recommend"]["payload"]
     assert rec["method"] == ["posting_gap"]  # Method 1 only
+    # Why the score is low, stored with the analysis, from the stored numbers only.
+    why = gate["reasons"]
+    assert why["summary"].startswith(f"Your similarity score is {gate['score_100']} out of 100")
+    assert why["points_short"] == 25 - gate["score_100"]
+    assert why["basis"] == f"the stored similarity result {match['match_id']}"
+    assert sum(s["contribution"] for s in why["signals"] if s["available"]) == pytest.approx(
+        gate["score"], abs=1e-5
+    )
+    not_found = next(r for r in why["reasons"] if r["code"] == "mandatory_skills_not_found")
+    assert set(not_found["skills"]) == {"Kubernetes", "TensorFlow", ".NET"}
+    # The FIXTURE résumé shows none of this posting's skills: all missing, each with a
+    # job-specific suggestion naming this posting's skill, and nothing else.
+    missing = {r["skill"] for r in rec["skill_categories"]["missing"]}
+    assert missing == {"Kubernetes", "TensorFlow", ".NET"}
+    assert rec["skill_categories"]["counts"] == {"matched": 0, "weak": 0, "missing": 3}
+    items = rec["job_suggestions"]["items"]
+    assert {i["skill"] for i in items} == {"Kubernetes", "TensorFlow", ".NET"}
+    assert all(i["code"] == "add_or_learn" for i in items)
+    assert all(i["text"].startswith("FIXTURE role lists ") for i in items)
     assert b["below_threshold"] is True
     assert b["message"] == gate["message"]
     assert wired["embedding"].job_ids == []  # no prediction was started

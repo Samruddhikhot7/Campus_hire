@@ -47,8 +47,8 @@ from app.db.models import (
     Skill,
 )
 from app.db.session import get_sessionmaker
-from app.services import explanations, predictions, recommendations
-from app.services.match_job import match_payload
+from app.services import explanations, predictions, recommendations, skill_report
+from app.services.match_job import match_payload, match_stage
 from app.services.ml_client import HttpMlClient, MlClient, MlServiceError
 from app.services.taxonomy import db_taxonomy
 
@@ -249,26 +249,6 @@ def _match(db: Session, resume: Resume, posting: JobPosting, ml: MlClient) -> Si
     return result
 
 
-def match_stage(result: SimilarityResult) -> dict[str, Any]:
-    sub = result.subscores or {}
-    signals = sub.get("signals") or {}
-    coverage = signals.get("coverage") or {}
-    return {
-        "match_id": str(result.id),
-        "score": result.score,
-        "score_100": score_100(result.score),
-        "coverage": coverage.get("score"),
-        "lexical": (signals.get("lexical") or {}).get("score"),
-        "semantic": (signals.get("semantic") or {}).get("score"),
-        "matched_skills": coverage.get("matched", []),
-        "missing_skills": coverage.get("missing", []),
-        "weights": sub.get("weights_used"),
-        "weights_status": "validated" if result.weights_validated else "unvalidated",
-        "model_version": result.model_version,
-        "data_provenance": "not_applicable",  # pretrained and unsupervised: no outcome labels
-    }
-
-
 def run_analysis_job(job_id: str) -> None:
     with get_sessionmaker()() as session:
         job = session.get(Job, uuid.UUID(job_id))
@@ -308,6 +288,8 @@ def run_analysis_job(job_id: str) -> None:
                     "threshold_policy": THRESHOLD_POLICY,
                     "passed": passed,
                     "message": None if passed else BELOW_MESSAGE,
+                    # Why, from the stored numbers only; kept with the analysis (history).
+                    "reasons": None if passed else skill_report.low_score_reasons(match),
                 },
             }
             if passed:

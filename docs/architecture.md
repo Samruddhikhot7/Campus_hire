@@ -107,7 +107,9 @@ are unchanged): **matched** = a confirmed posting skill with evidence 1 (project
 (skills list only); **missing** = a posting skill the student has not confirmed. Method 1
 gains an `evidence_category` field per skill; its FOCUS and IMPROVE lists and ranking stay as
 they are. The evidence sources stay the three Method 1 already reads (projects, internships,
-certifications).
+certifications). **Built (step 3):** the categories, the below-threshold `reasons` and the
+`job_suggestions` are in the API ([recommend.md](recommend.md#response),
+[workflow.md](workflow.md#the-analysis-bundle-post-analyses)); the screens use them in step 6.
 
 ### Admin workflow
 
