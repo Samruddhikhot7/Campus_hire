@@ -23,15 +23,19 @@ whether the combination weights are validated.
 
 ## Step 4: screening
 
-The placement office sets `match_threshold` (0 to 1) on each posting; the admin screen
-takes it as a percentage. `POST /predictions` makes a prediction only when the résumé's
-latest match against the posting's current version is at or above the threshold:
+The similarity threshold is **fixed at 0.25 (25 out of 100) for every posting**
+(`app/core/threshold.py`, CLAUDE.md rule 11). It is a project-owner policy value, not
+validated against fit ratings; responses say so in `threshold_source`. No setting, environment
+variable or admin screen changes it. Posting writes with any other `match_threshold` are refused
+with 422 `threshold_fixed`; posting responses return `match_threshold: 0.25` read-only. The
+decision compares the **raw** score; `score_100` (rounded down) is for display only, so a shown
+25 always means passed. `POST /predictions` makes a prediction only when the résumé's latest
+match against the posting's current version is at or above it:
 
 | Situation | Answer |
 | --- | --- |
 | No match for the current version (none yet, or the posting was edited since) | 409 `match_required` |
-| No threshold set | 409 `match_threshold_not_set`: no default, nothing is predicted |
-| Score below the threshold | 409 `below_match_threshold` with `score`, `threshold`, `match_id` and `recommendations_url`. Nothing is stored |
+| Score below the threshold | 409 `below_match_threshold` with `score`, `score_100`, `threshold`, `threshold_source`, `threshold_policy`, `match_id` and `recommendations_url`. Nothing is stored |
 | Score at or above the threshold | The outlook: 200, or 202 while BERT runs ([placement_study.md](placement_study.md#serving)) |
 
 Below the threshold, the student sees the match breakdown and the recommendations instead.
@@ -90,6 +94,9 @@ table `analyses`).
 * **Requirements.** It needs the student role, active consent (`POST /me/consents` for policy
   `draft-1`) and a confirmed profile: every item and every skill. Otherwise the answer is 409
   "confirm your profile first".
+* **Threshold policy.** Analyses made before 2026-11-02 keep `threshold_policy: legacy` and
+  their stored gate (the per-posting or 0.5 threshold of the time). They are never reused or
+  rewritten: the same résumé and posting version now get a new `fixed_0.25` analysis.
 * **Idempotent.** The same masked text with the same confirmed profile, against the same posting
   version, returns the stored analysis (200). A new analysis answers 202 with a Location header.
 * **The job** runs on the `predict` queue:
@@ -98,7 +105,7 @@ table `analyses`).
   | --- | --- | --- |
   | S1 profile | The confirmed profile | ready |
   | S2 match | The three signals, the combined score, matched and missing skills; weights flagged "unvalidated" | ready |
-  | S3 gate | The score against the posting's threshold, or the configured default (`SIMILARITY_DEFAULT_THRESHOLD`, 0.5), flagged "default (unvalidated)" | ready |
+  | S3 gate | The raw score against the fixed 0.25, with `score_100`, `threshold_source` and `threshold_policy: fixed_0.25` | ready |
   | S4 predict | The serving model (BERT on the embeddings queue) | pending, ready, failed, skipped_below_threshold |
   | S5 explain | `POST /analyses/{id}/explain`, or automatic with `EXPLAIN_AUTO=true` | waiting, available, pending, ready, not_available, skipped_below_threshold |
   | S6 recommend | Method 1 at once, Method 2 on the recommend queue | ready, pending, below_threshold |

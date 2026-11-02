@@ -4,6 +4,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.threshold import SIMILARITY_THRESHOLD, THRESHOLD_SOURCE
+
 RequirementType = Literal["mandatory", "preferred"]
 PostingStatus = Literal["open", "closed", "archived"]
 
@@ -58,10 +60,8 @@ class PostingIn(BaseModel):
     eligibility: Eligibility = Eligibility()
     match_threshold: float | None = Field(
         default=None,
-        ge=0,
-        le=1,
-        description="combined match score (0 to 1) needed before a prediction is made; "
-        "unset: the configured default, flagged unvalidated",
+        description="read-only: the similarity threshold is fixed at 0.25 for every posting "
+        "(CLAUDE.md rule 11). Leave it out; any other value is refused with 422 threshold_fixed",
     )
     visible_to_students: bool = True
     valid_until: date | None = None
@@ -84,7 +84,8 @@ class PostingOut(BaseModel):
     role_family: str | None
     drive_date: date | None
     eligibility: dict[str, Any] = {}
-    match_threshold: float | None = None
+    match_threshold: float = SIMILARITY_THRESHOLD  # fixed, read-only (rule 11)
+    threshold_source: str = THRESHOLD_SOURCE
     visible_to_students: bool = True
     valid_until: date | None = None
     status: str
@@ -100,7 +101,8 @@ class PostingSummary(BaseModel):
     title: str
     role_family: str | None
     drive_date: date | None
-    match_threshold: float | None = None
+    match_threshold: float = SIMILARITY_THRESHOLD  # fixed, read-only (rule 11)
+    threshold_source: str = THRESHOLD_SOURCE
     visible_to_students: bool = True
     valid_until: date | None = None
     status: str

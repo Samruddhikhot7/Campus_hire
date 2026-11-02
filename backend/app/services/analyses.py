@@ -3,8 +3,9 @@ version, GET /analyses/{id} returns the bundle (docs/workflow.md).
 
   S1 profile    the confirmed profile (items and skills) as stored
   S2 match      skill coverage, TF-IDF cosine, semantic cosine, combined score (ml-service /match)
-  S3 gate       the combined score against the posting's threshold (unset: the configured
-                default, flagged unvalidated); below it S4 and S5 are skipped_below_threshold
+  S3 gate       the raw combined score against the fixed similarity threshold 0.25
+                (app/core/threshold.py, CLAUDE.md rule 11); below it S4 and S5 are
+                skipped_below_threshold and no prediction is made or stored
   S4 predict    the serving model (app/services/predictions.py; BERT on the embeddings queue)
   S5 explain    section SHAP, on demand (POST /analyses/{id}/explain) or automatically when
                 settings.explain_auto is true
@@ -13,7 +14,8 @@ version, GET /analyses/{id} returns the bundle (docs/workflow.md).
 S1 to S3 and the start of S4 and S6 run in one job on the `predict` queue, never in the request.
 S4 to S6 finish on their own queues; the bundle reads their rows, so GET always shows the
 current state. Idempotent: the same résumé version (masked text and confirmed profile) and
-posting version give the stored analysis.
+posting version give the stored analysis. Analyses made before the fixed threshold
+(threshold_policy "legacy") are kept as they are and never reused or rewritten.
 """
 
 import hashlib
@@ -30,6 +32,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.problems import ProblemError
 from app.core.redis import redis_from_settings
+from app.core.threshold import THRESHOLD_POLICY, passes, score_100
 from app.db.models import (
     Analysis,
     Explanation,
@@ -181,6 +184,7 @@ def create(
             Analysis.student_id == student_id,
             Analysis.resume_text_hash == version_hash,
             Analysis.posting_version_id == posting.id,
+            Analysis.threshold_policy == THRESHOLD_POLICY,
         )
     )
     if existing is not None and existing.status != "failed":
@@ -196,6 +200,7 @@ def create(
         posting_version_id=posting.id,
         posting_version=posting.version,
         resume_text_hash=version_hash,
+        threshold_policy=THRESHOLD_POLICY,
         status="queued",
         stages={name: {"status": "pending"} for name in STAGES},
     )
@@ -251,6 +256,7 @@ def match_stage(result: SimilarityResult) -> dict[str, Any]:
     return {
         "match_id": str(result.id),
         "score": result.score,
+        "score_100": score_100(result.score),
         "coverage": coverage.get("score"),
         "lexical": (signals.get("lexical") or {}).get("score"),
         "semantic": (signals.get("semantic") or {}).get("score"),
@@ -289,14 +295,17 @@ def run_analysis_job(job_id: str) -> None:
             result = _match(session, resume, posting, get_ml_client())
             match = match_stage(result)
             stages["match"] = {"status": "ready", "payload": match}
-            cut, source = predictions.threshold(posting)
-            passed = result.score is not None and result.score >= cut
+            cut, source = predictions.threshold()
+            passed = passes(result.score)  # the raw score; score_100 is display only
             stages["gate"] = {
                 "status": "ready",
                 "payload": {
                     "score": result.score,
+                    "score_100": score_100(result.score),
                     "threshold": cut,
+                    "threshold_100": score_100(cut),
                     "threshold_source": source,
+                    "threshold_policy": THRESHOLD_POLICY,
                     "passed": passed,
                     "message": None if passed else BELOW_MESSAGE,
                 },
@@ -453,6 +462,7 @@ def bundle(
         "posting_id": str(row.posting_id),
         "posting_version": row.posting_version,
         "resume_text_hash": row.resume_text_hash,
+        "threshold_policy": row.threshold_policy,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "finished_at": row.finished_at.isoformat() if row.finished_at else None,
         "job_id": str(row.job_id) if row.job_id else None,

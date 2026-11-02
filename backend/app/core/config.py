@@ -89,8 +89,7 @@ class Settings(BaseSettings):
         "Estimate a placement outlook when a validated model is available, and explain it.",
         "Suggest skills to work on for a posting you choose.",
     ]
-    # The match threshold used when a posting has none set: flagged "unvalidated" in responses.
-    similarity_default_threshold: float = 0.5
+    # The similarity threshold is not a setting: it is fixed (app/core/threshold.py, rule 11).
     # Compute the explanation automatically once the prediction is ready (else on demand).
     explain_auto: bool = False
     # Front-end origins allowed by CORS (JSON list).

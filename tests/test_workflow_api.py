@@ -5,6 +5,7 @@
 
 import hashlib
 import json
+import math
 import re
 import shutil
 import uuid
@@ -21,6 +22,8 @@ from app.api.deps import (
     get_recommend_queue,
 )
 from app.core.config import Settings, get_settings
+from app.db.models import Analysis
+from app.db.session import get_sessionmaker
 from app.services import analyses, explanations, prediction_job, realcheck
 from app.services.predictions import SCOPE_NOTE
 from tests.conftest import requires_services
@@ -43,6 +46,23 @@ OTHER = {"X-Dev-Student-Id": str(uuid.uuid4())}
 DESCRIPTION = (FIXTURES / "FIXTURE_resume.txt").exists() and (
     "FIXTURE Backend Engineer\nRequirements:\nMust have strong Python and SQL.\n"
     "Experience with Docker is a plus.\n"
+)
+
+
+# The FIXTURE résumé shows Python, SQL and React: this posting scores above the fixed 0.25.
+MATCHING_SKILLS = [
+    {"skill": "Python", "requirement_type": "mandatory", "weight": 1.0},
+    {"skill": "SQL", "requirement_type": "mandatory", "weight": 1.0},
+    {"skill": "Docker", "requirement_type": "preferred", "weight": 0.5},
+]
+# ...and this one, asking for none of them, scores below it.
+UNRELATED_SKILLS = [
+    {"skill": s, "requirement_type": "mandatory", "weight": 1.0}
+    for s in ("Kubernetes", "TensorFlow", ".NET")
+]
+UNRELATED_DESCRIPTION = (
+    "FIXTURE Platform Engineer\nRequirements:\nKubernetes clusters, TensorFlow models and .NET "
+    "services.\n"
 )
 
 
@@ -76,7 +96,13 @@ def wired(api: TestClient, ml: Any, monkeypatch: pytest.MonkeyPatch) -> dict[str
     return {**queues, "explain": explain}
 
 
-def company_and_posting(api: TestClient, threshold: float, title: str = "FIXTURE role") -> str:
+def company_and_posting(
+    api: TestClient,
+    title: str = "FIXTURE role",
+    *,
+    skills: list[dict[str, Any]] | None = None,
+    description: str | None = None,
+) -> str:
     company = api.post(
         f"{API}/companies", json={"name": "FIXTURE Corp", "sector": "FIXTURE"}, headers=EDITOR
     )
@@ -84,13 +110,9 @@ def company_and_posting(api: TestClient, threshold: float, title: str = "FIXTURE
     body = {
         "company": "FIXTURE Corp",
         "title": title,
-        "description": DESCRIPTION,
-        "skills": [
-            {"skill": "Python", "requirement_type": "mandatory", "weight": 1.0},
-            {"skill": "SQL", "requirement_type": "mandatory", "weight": 1.0},
-            {"skill": "Docker", "requirement_type": "preferred", "weight": 0.5},
-        ],
-        "match_threshold": threshold,
+        "description": description if description is not None else DESCRIPTION,
+        "skills": skills if skills is not None else MATCHING_SKILLS,
+        "visible_to_students": True,
     }
     created = api.post(f"{API}/postings", json=body, headers=EDITOR)
     assert created.status_code == 201, created.text
@@ -137,7 +159,7 @@ def run_analysis(api: TestClient, wired: dict[str, Any], rid: str, pid: str) -> 
 
 def test_workflow_below_the_threshold(api: TestClient, wired: dict[str, Any]) -> None:
     import_fixture_taxonomy(api)
-    pid = company_and_posting(api, threshold=1.0)
+    pid = company_and_posting(api, skills=UNRELATED_SKILLS, description=UNRELATED_DESCRIPTION)
     rid = student_ready(api)
     b = run_analysis(api, wired, rid, pid)
     assert b["status"] == "ready"
@@ -150,7 +172,10 @@ def test_workflow_below_the_threshold(api: TestClient, wired: dict[str, Any]) ->
     assert match["weights_status"] == "unvalidated"
     gate = stages["gate"]["payload"]
     assert gate["passed"] is False
-    assert gate["threshold"] == 1.0
+    assert gate["score"] < 0.25  # decided on the raw score
+    assert gate["score_100"] == math.floor(100 * gate["score"])
+    assert gate["threshold"] == 0.25
+    assert gate["threshold_policy"] == b["threshold_policy"] == "fixed_0.25"
     assert gate["message"].startswith("Not a close match for this role yet")
     assert stages["predict"]["status"] == "skipped_below_threshold"
     assert stages["explain"]["status"] == "skipped_below_threshold"
@@ -166,7 +191,7 @@ def test_workflow_above_the_threshold_readiness_and_rules(
     api: TestClient, wired: dict[str, Any]
 ) -> None:
     import_fixture_taxonomy(api)
-    pid = company_and_posting(api, threshold=0.0)
+    pid = company_and_posting(api)
     profile_first = api.post(
         f"{API}/analyses", json={"resume_id": str(uuid.uuid4()), "posting_id": pid}
     )
@@ -174,6 +199,7 @@ def test_workflow_above_the_threshold_readiness_and_rules(
     rid = student_ready(api)
     b = run_analysis(api, wired, rid, pid)
     assert b["stages"]["gate"]["payload"]["passed"] is True
+    assert b["stages"]["gate"]["payload"]["score"] >= 0.25
     predict = b["stages"]["predict"]
     assert predict["status"] == "ready"
     assert predict["payload"]["kind"] == "readiness"  # no model promoted: indicative score
@@ -228,7 +254,7 @@ def test_workflow_with_the_serving_model(
 
     try:
         import_fixture_taxonomy(api)
-        pid = company_and_posting(api, threshold=0.0)
+        pid = company_and_posting(api)
         rid = student_ready(api)
         _, _, _, embedding_queue = promote_serving_cell(api, ml, tmp_path, monkeypatch)
         monkeypatch.setattr(analyses, "get_embedding_queue", lambda: embedding_queue)
@@ -276,9 +302,34 @@ def test_workflow_with_the_serving_model(
         study_serve._load.cache_clear()
 
 
+def test_legacy_analysis_is_kept_and_not_reused(api: TestClient, wired: dict[str, Any]) -> None:
+    """An analysis gated by the old threshold stays as it was; the same résumé and posting now
+    get a new analysis under the fixed threshold (migration 0012, CLAUDE.md rule 11)."""
+    import_fixture_taxonomy(api)
+    pid = company_and_posting(api)
+    rid = student_ready(api)
+    first = run_analysis(api, wired, rid, pid)
+    with get_sessionmaker()() as session:  # make it look like a row from before 0012
+        legacy = session.get(Analysis, uuid.UUID(first["analysis_id"]))
+        assert legacy is not None
+        legacy.threshold_policy = "legacy"
+        session.commit()
+        before = (legacy.status, legacy.stages, legacy.finished_at)
+    second = run_analysis(api, wired, rid, pid)
+    assert second["analysis_id"] != first["analysis_id"]
+    assert second["threshold_policy"] == "fixed_0.25"
+    with get_sessionmaker()() as session:
+        kept = session.get(Analysis, uuid.UUID(first["analysis_id"]))
+        assert kept is not None
+        assert kept.threshold_policy == "legacy"
+        assert (kept.status, kept.stages, kept.finished_at) == before
+    listed = api.get(f"{API}/analyses").json()
+    assert {a["analysis_id"] for a in listed} >= {first["analysis_id"], second["analysis_id"]}
+
+
 def test_edited_posting_is_visible_on_the_next_request(api: TestClient) -> None:
     import_fixture_taxonomy(api)
-    pid = company_and_posting(api, threshold=0.5, title="FIXTURE first title")
+    pid = company_and_posting(api, title="FIXTURE first title")
     seen = api.get(f"{API}/postings")
     assert seen.headers["Cache-Control"] == "no-store"
     assert [p["title"] for p in seen.json()] == ["FIXTURE first title"]
@@ -375,7 +426,7 @@ def test_shortlist_overrides_need_a_reason_and_drill_down_needs_a_purpose(
     wired: dict[str, Any],
 ) -> None:
     import_fixture_taxonomy(api)
-    pid = company_and_posting(api, threshold=0.0)
+    pid = company_and_posting(api)
     rid = student_ready(api)
     run_analysis(api, wired, rid, pid)
     ranked = api.get(f"{API}/admin/shortlist?posting_id={pid}", headers=VIEWER).json()

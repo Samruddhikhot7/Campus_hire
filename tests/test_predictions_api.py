@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.api.deps import get_embedding_queue, get_explain_queue, get_ml_client
-from app.db.models import ModelRecord, Prediction, SimilarityResult
+from app.core.threshold import SIMILARITY_THRESHOLD
+from app.db.models import JobPosting, ModelRecord, Prediction, SimilarityResult
 from app.db.session import get_sessionmaker
 from app.services import (
     explanations,
@@ -54,13 +55,13 @@ def approve_and_promote(api: TestClient, model_id: str) -> Any:
 
 
 RULES = {"min_cgpa": 7.0, "branches": ["Computer Engineering", "Information Technology"]}
-THRESHOLD = 0.5  # FIXTURE value for tests; real postings get theirs from the placement office
+THRESHOLD = SIMILARITY_THRESHOLD  # fixed for every posting (CLAUDE.md rule 11)
 
 
 def posting(api: TestClient, **extra: Any) -> str:
     from tests.test_postings_api import POSTING
 
-    body = {**POSTING, "eligibility": RULES, "match_threshold": THRESHOLD, **extra}
+    body = {**POSTING, "eligibility": RULES, **extra}
     return str(create_posting(api, body)["posting_id"])
 
 
@@ -151,13 +152,16 @@ def test_no_prediction_below_the_match_threshold(api: TestClient) -> None:
     import_fixture_taxonomy(api)
     rid, pid = parsed_resume(api), posting(api)
     assert api.get(f"{API}/postings/{pid}").json()["match_threshold"] == THRESHOLD
-    match_id = add_match(api, rid, pid, THRESHOLD - 0.01)
+    match_id = add_match(api, rid, pid, 0.2499)
     below = predict(api, rid, pid, match=False)
     assert below.status_code == 409
     problem = below.json()
     assert problem["code"] == "below_match_threshold"
-    assert problem["score"] == pytest.approx(THRESHOLD - 0.01)
-    assert problem["threshold"] == THRESHOLD
+    assert problem["score"] == pytest.approx(0.2499)
+    assert problem["score_100"] == 24  # display only: rounded down
+    assert problem["threshold"] == 0.25
+    assert problem["threshold_policy"] == "fixed_0.25"
+    assert "not validated" in problem["threshold_source"]
     assert problem["match_id"] == match_id
     assert problem["recommendations_url"].startswith(f"/api/v1/recommendations?resume_id={rid}")
     with get_sessionmaker()() as session:
@@ -168,15 +172,36 @@ def test_no_prediction_below_the_match_threshold(api: TestClient) -> None:
     assert predict(api, rid, pid, match=False).status_code == 200
 
 
-def test_unset_threshold_uses_the_unvalidated_default(api: TestClient) -> None:
+def test_the_old_default_no_longer_applies(api: TestClient) -> None:
     import_fixture_taxonomy(api)
-    rid, pid = parsed_resume(api), posting(api, match_threshold=None)
-    add_match(api, rid, pid, 0.4)  # below the default 0.5
-    refused = predict(api, rid, pid, match=False)
-    assert refused.status_code == 409
-    assert refused.json()["threshold"] == 0.5
-    assert refused.json()["threshold_source"] == "default (unvalidated)"
-    assert predict(api, rid, pid).status_code == 200  # 0.9: above the default
+    rid, pid = parsed_resume(api), posting(api)
+    add_match(api, rid, pid, 0.4)  # below the old 0.5 default, above the fixed 0.25
+    assert predict(api, rid, pid, match=False).status_code == 200
+
+
+def test_a_posting_cannot_set_its_own_threshold(api: TestClient) -> None:
+    from tests.test_postings_api import POSTING
+
+    import_fixture_taxonomy(api)
+    for value in (0.0, 0.5, 1.0):
+        refused = api.post(
+            f"{API}/postings", json={**POSTING, "match_threshold": value}, headers=EDITOR
+        )
+        assert refused.status_code == 422
+        assert refused.json()["code"] == "threshold_fixed"
+    pid = posting(api, match_threshold=0.25)  # the fixed value itself is accepted
+    edit = {**api.get(f"{API}/postings/{pid}").json(), "match_threshold": 0.6}
+    edit = {k: edit[k] for k in ("company", "title", "description", "skills", "match_threshold")}
+    assert api.put(f"{API}/postings/{pid}", json=edit, headers=EDITOR).json()["code"] == (
+        "threshold_fixed"
+    )
+    shown = api.get(f"{API}/postings/{pid}").json()
+    assert shown["match_threshold"] == 0.25
+    assert "not validated" in shown["threshold_source"]
+    with get_sessionmaker()() as session:  # the deprecated column is never written
+        stored = session.scalars(select(JobPosting.match_threshold)).all()
+        assert stored
+        assert all(v is None for v in stored)
 
 
 def test_eligibility_uses_the_resume_stated_academics_only(api: TestClient) -> None:

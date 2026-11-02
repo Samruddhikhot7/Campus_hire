@@ -818,7 +818,7 @@ class Analysis(Base):
     application_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("student_applications.id", ondelete="SET NULL"), index=True
     )
-    threshold_policy: Mapped[str] = mapped_column(String(16), default="legacy")
+    threshold_policy: Mapped[str] = mapped_column(String(16), default="fixed_0.25")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

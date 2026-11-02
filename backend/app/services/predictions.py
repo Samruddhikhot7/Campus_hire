@@ -22,9 +22,10 @@ prediction is stored as "pending", an embedding job goes on the embeddings queue
 computes the embedding once, scores the résumé and marks the prediction "ready".
 
 Screening comes first: a prediction (of either kind) is made only when the résumé's latest
-match against the posting's current version scores at or above the posting's match_threshold,
-set by the placement office. Below it, or with no threshold set, POST /predictions refuses
-with 409 and the student is shown the match breakdown and the recommendations instead.
+match against the posting's current version scores at or above the fixed similarity threshold
+of 0.25 (app/core/threshold.py, CLAUDE.md rule 11), compared on the raw score. Below it
+POST /predictions refuses with 409 and the student is shown the match breakdown and the
+recommendations instead. The posting's old match_threshold column is no longer read.
 
 The study model was trained on a simulated outcome for one company (registry field
 trained_for_company, "ubs_simulated") and has no company features: an answer for a posting of
@@ -37,8 +38,14 @@ from typing import Any, Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.problems import ProblemError
+from app.core.threshold import (
+    SIMILARITY_THRESHOLD,
+    THRESHOLD_POLICY,
+    THRESHOLD_SOURCE,
+    passes,
+    score_100,
+)
 from app.db.models import (
     Job,
     JobPosting,
@@ -112,31 +119,30 @@ def trained_for(model: ModelRecord | None) -> str | None:
     return (model.metrics or {}).get("trained_for_company", DEFAULT_TRAINED_FOR) if model else None
 
 
-def threshold(posting: JobPosting) -> tuple[float, str]:
-    """The posting's match threshold and where it comes from: set by the placement office, or
-    the configured default (similarity.default_threshold), which is unvalidated."""
-    if posting.match_threshold is not None:
-        return posting.match_threshold, "posting"
-    return get_settings().similarity_default_threshold, "default (unvalidated)"
+def threshold() -> tuple[float, str]:
+    """The similarity threshold and where it comes from: fixed for every posting (rule 11)."""
+    return SIMILARITY_THRESHOLD, THRESHOLD_SOURCE
 
 
 def screen(db: Session, resume: Resume, posting: JobPosting) -> None:
-    """Refuse (409) unless the latest match for the posting's current version reaches the
-    posting's threshold. Nothing is stored: below the threshold no prediction is made."""
+    """Refuse (409) unless the latest match for the posting's current version reaches the fixed
+    threshold. Nothing is stored: below the threshold no prediction is made."""
     match = latest_match(db, resume.id, posting.id)
     if match is None:
         raise ProblemError(409, "match_required", "Compute the match first (POST /api/v1/matches)")
-    value, source = threshold(posting)
-    if match.score is None or match.score < value:
+    value, source = threshold()
+    if not passes(match.score):
         raise ProblemError(
             409,
             "below_match_threshold",
-            "The match is below this posting's threshold, so no prediction is made",
+            "The match is below the similarity threshold, so no prediction is made",
             "See the match breakdown and the recommended skills for this posting.",
             match_id=str(match.id),
             score=match.score,
+            score_100=score_100(match.score),
             threshold=value,
             threshold_source=source,
+            threshold_policy=THRESHOLD_POLICY,
             recommendations_url=(
                 f"/api/v1/recommendations?resume_id={resume.id}&posting_id={posting.posting_id}"
             ),

@@ -150,10 +150,10 @@ qualified applicants → review résumés.
 | New | `GET /admin/applications/{id}/resume` | Admin, purpose required, audited. Editors: masked text and profile; viewers: academics and skills only |
 | New | `GET /admin/applications/{id}/resume/file` | Admin editor only, purpose required, audited. The original PDF, `Content-Disposition: attachment`, `Cache-Control: no-store`. 403 for viewers; 404 if the student deleted the résumé |
 | Changed | `POST /resumes` | PDF only: other types answer 415 `unsupported_file_type`. The parser and ml-service `/parse` keep DOCX and TXT |
-| Changed | `POST /analyses` | Keeps working; it gains an optional `application_id`. S3 uses the fixed 0.25 |
-| Changed | `POST /predictions` | Uses the fixed 0.25. The 409 `match_threshold_not_set` code is retired; `below_match_threshold` stays |
-| Changed | `GET /postings`, `PUT /postings/{id}` | `match_threshold` is ignored on write and returned as the fixed 0.25, read-only |
-| Changed | Similarity in responses | Adds `score_100` (floor of 100 × score) beside the 0-to-1 `score` |
+| Changed | `POST /analyses` | Keeps working; it gains an optional `application_id` (step 4). S3 uses the fixed 0.25 (**built**, step 2) |
+| Changed | `POST /predictions` | Uses the fixed 0.25. The 409 `match_threshold_not_set` code is retired; `below_match_threshold` stays (**built**, step 2) |
+| Changed | `GET /postings`, `PUT /postings/{id}` | `match_threshold` is refused on write unless empty or 0.25 (422 `threshold_fixed`) and returned as the fixed 0.25, read-only, with `threshold_source` (**built**, step 2) |
+| Changed | Similarity in responses | Adds `score_100` (floor of 100 × score) beside the 0-to-1 `score` (**built**, step 2) |
 | Unchanged | `/matches`, `/recommendations`, `/predictions/{id}/explanation`, every `/admin/models*`, `/admin/placement-study*`, `/me*`, `/resumes*` | |
 
 ### Database changes (proposed, not built; new Alembic migrations only, none edited)

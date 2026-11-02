@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import AdminDep, DbDep, EditorDep, MlClientDep, PageDep, PrincipalDep, paginate
 from app.core.problems import ProblemError
+from app.core.threshold import SIMILARITY_THRESHOLD
 from app.db.models import Company, JobPosting, PostingSkill, Skill
 from app.schemas.postings import (
     ExtractSkillsIn,
@@ -48,7 +49,6 @@ def _out(p: JobPosting) -> PostingOut:
         role_family=p.role_family,
         drive_date=p.drive_date,
         eligibility=p.eligibility or {},
-        match_threshold=p.match_threshold,
         visible_to_students=p.visible_to_students,
         valid_until=p.valid_until,
         status=p.status,
@@ -125,6 +125,14 @@ def _skill_rows(db: Session, body: PostingIn, version_id: uuid.UUID) -> list[Pos
 def _new_version(
     db: Session, body: PostingIn, posting_id: uuid.UUID, version: int, author: uuid.UUID
 ) -> JobPosting:
+    if body.match_threshold is not None and body.match_threshold != SIMILARITY_THRESHOLD:
+        raise ProblemError(
+            422,
+            "threshold_fixed",
+            "The similarity threshold is fixed",
+            "It is 25 out of 100 (0.25) for every posting and cannot be changed.",
+            threshold=SIMILARITY_THRESHOLD,
+        )
     row = JobPosting(
         id=uuid.uuid4(),
         posting_id=posting_id,
@@ -136,7 +144,7 @@ def _new_version(
         role_family=body.role_family,
         drive_date=body.drive_date,
         eligibility=body.eligibility.model_dump(exclude_none=True),
-        match_threshold=body.match_threshold,
+        match_threshold=None,  # deprecated column, kept for history; never read
         visible_to_students=body.visible_to_students,
         valid_until=body.valid_until,
         status=body.status,
@@ -181,7 +189,6 @@ def list_postings(
             title=p.title,
             role_family=p.role_family,
             drive_date=p.drive_date,
-            match_threshold=p.match_threshold,
             visible_to_students=p.visible_to_students,
             valid_until=p.valid_until,
             status=p.status,
@@ -229,7 +236,6 @@ def list_versions(posting_id: uuid.UUID, db: DbDep, _: AdminDep) -> list[Posting
             title=p.title,
             role_family=p.role_family,
             drive_date=p.drive_date,
-            match_threshold=p.match_threshold,
             visible_to_students=p.visible_to_students,
             valid_until=p.valid_until,
             status=p.status,

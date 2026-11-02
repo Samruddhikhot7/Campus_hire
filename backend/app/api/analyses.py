@@ -115,6 +115,7 @@ def list_analyses(
             "status": r.status,
             "posting_id": str(r.posting_id),
             "posting_version": r.posting_version,
+            "threshold_policy": r.threshold_policy,
             "created_at": r.created_at.isoformat() if r.created_at else None,
         }
         for r in paginate(response, rows, page)

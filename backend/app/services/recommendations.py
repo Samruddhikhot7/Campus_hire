@@ -12,8 +12,8 @@ serving pipeline runs on the `recommend` queue (BERT is slow on a CPU), never in
 Results are cached per (model version, résumé record hash, skill) in what_if_results, so a later
 request, or another posting with the same candidate, reuses them.
 
-status: "below_threshold" when the résumé's match is below the posting's threshold (Method 1 is
-still shown, no what-if is run); "pending" while the what-if job runs; else "ready".
+status: "below_threshold" when the résumé's match is below the fixed similarity threshold
+(Method 1 is still shown, no what-if is run); "pending" while the what-if job runs; else "ready".
 """
 
 import hashlib
@@ -25,6 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.problems import ProblemError
+from app.core.threshold import passes
 from app.db.models import (
     Job,
     JobPosting,
@@ -39,7 +40,7 @@ from app.db.models import (
 )
 from app.services import catalogues, model_registry
 from app.services.placement_dataset import latest_match, profile_items, stated_academics
-from app.services.predictions import scope_note, study_record, threshold, trained_for
+from app.services.predictions import scope_note, study_record, trained_for
 from app.services.taxonomy import db_taxonomy
 from ml.recommend import plan
 from ml.recommend import whatif_inputs as whatif
@@ -168,14 +169,13 @@ def get(
     match = None
     if posting is not None:
         match = latest_match(db, resume.id, posting.id)
-        cut, _ = threshold(posting)
-        below = bool(match and (match.score is None or match.score < cut))
+        below = bool(match and not passes(match.score))
     if model is None:
         what_if = _unavailable("no serving model in production with its data gate passed")
     elif posting is not None and match is None:
         what_if = _unavailable("compute the match first (POST /api/v1/matches)")
     elif below:
-        what_if = _unavailable("the match is below this posting's threshold")
+        what_if = _unavailable("the match is below the similarity threshold")
     else:
         if posting is not None:
             names = {s.canonical_name for s in (ps.skill for ps in posting.skills)}

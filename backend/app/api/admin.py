@@ -20,6 +20,7 @@ from app.api.deps import AdminDep, DbDep, EditorDep, PageDep, SettingsDep, pagin
 from app.api.postings import current_posting
 from app.core.problems import ProblemError
 from app.core.redis import redis_from_settings
+from app.core.threshold import SIMILARITY_THRESHOLD, THRESHOLD_POLICY, THRESHOLD_SOURCE, score_100
 from app.db.models import (
     Analysis,
     Annotation,
@@ -145,15 +146,17 @@ def overview(
             by_family.setdefault((v.role_family if v else None) or "unspecified", []).append(
                 float(gate["score"])
             )
+        # Only analyses gated by the fixed threshold count: legacy ones used other thresholds.
         if v is not None and gate.get("passed") is not None:
             row = shares.setdefault(
                 v.posting_id,
-                {"posting_id": str(v.posting_id), "below": 0, "n": 0, "threshold": None},
+                {"posting_id": str(v.posting_id), "below": 0, "n": 0, "n_legacy": 0},
             )
-            row["n"] += 1
-            row["below"] += gate.get("passed") is False
-            if v.is_current:
-                row["threshold"] = v.match_threshold
+            if a.threshold_policy == THRESHOLD_POLICY:
+                row["n"] += 1
+                row["below"] += gate.get("passed") is False
+            else:
+                row["n_legacy"] += 1
         pid = (a.stages.get("predict") or {}).get("prediction_id")
         if pid:
             prediction_ids.append(uuid.UUID(pid))
@@ -168,7 +171,7 @@ def overview(
                 **row,
                 "title": v.title if v else None,
                 "company": company.name if company else None,
-                "threshold": v.match_threshold if v else row["threshold"],
+                "threshold": SIMILARITY_THRESHOLD,
                 "share_below": _rate(row["below"], row["n"]),
             }
         )
@@ -396,8 +399,10 @@ def reason(match: dict[str, Any], gate: dict[str, Any]) -> str:
     score, threshold = gate.get("score"), gate.get("threshold")
     parts = []
     if score is not None and threshold is not None:
+        # The stored decision for this analysis; score_100 rounds down, so it agrees with it.
         side = "at or above" if score >= threshold else "below"
-        parts.append(f"match {100 * score:.0f}% is {side} the {100 * threshold:.0f}% threshold")
+        shown, cut = score_100(score), score_100(threshold)
+        parts.append(f"match {shown}/100 is {side} the {cut}/100 threshold")
     if found:
         parts.append("has mandatory " + ", ".join(found[:4]))
     if missing:
@@ -514,7 +519,8 @@ def shortlist(
     return {
         "posting_id": str(posting.posting_id),
         "posting_version": posting.version,
-        "threshold": posting.match_threshold,
+        "threshold": SIMILARITY_THRESHOLD,
+        "threshold_source": THRESHOLD_SOURCE,
         "n": len(rows),
         "students": paginate(response, rows, page),
         "model_version": None,

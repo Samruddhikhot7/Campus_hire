@@ -101,7 +101,7 @@ summary.json and report.md from the cached arms.
 ## Serving
 
 * **Screening first.** `POST /api/v1/predictions` runs only when the résumé's match reaches the
-  posting's `match_threshold`, and every answer carries `scope_note`; see
+  fixed similarity threshold of 0.25, and every answer carries `scope_note`; see
   [workflow.md](workflow.md#step-4-screening).
 * `POST /api/v1/predictions` serves the promoted serving cell, the only registered model. The serving default is
   `serving_choice`, the cell fixed by project decision; see
