@@ -1,5 +1,5 @@
-// Admin 9: operations. Job queue, parser failures, job latency, drift indicators and the
-// audit-log search. Ids and error codes only: no résumé text.
+// Dashboard › System health: job queue, parser failures, job latency and drift indicators; and
+// the audit-log search (Audit & Privacy › Admin access log). Ids and error codes only: no résumé text.
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -23,7 +23,7 @@ type Ops = {
 type DeadLetter = { jobs: { job_id: string; type: string; entity: string; error: string | null; attempts: number; finished_at: string | null }[]; rq_failed_registries: Record<string, number | null> };
 type AuditRow = { id: string; at: string; actor_id: string; actor_role: string; action: string; entity: string; entity_id: string | null; purpose: string | null };
 
-function AuditSearch({ identity }: { identity: Identity }) {
+export function AuditSearch({ identity }: { identity: Identity }) {
   const [action, setAction] = useState("");
   const [entity, setEntity] = useState("");
   const [query, setQuery] = useState({ action: "", entity: "" });
@@ -66,7 +66,8 @@ function AuditSearch({ identity }: { identity: Identity }) {
   );
 }
 
-export default function Operations({ identity }: { identity: Identity }) {
+// System health. The audit-log search is its own subtab under Audit & Privacy (audit=false here).
+export default function Operations({ identity, audit = true }: { identity: Identity; audit?: boolean }) {
   const q = useQuery({ queryKey: ["operations"], queryFn: () => call<Ops>(identity, "operationsApiV1AdminOperationsGet"), refetchInterval: 15_000 });
   const dead = useQuery({ queryKey: ["dead-letter"], queryFn: () => call<DeadLetter>(identity, "deadLetterApiV1AdminJobsDeadLetterGet") });
   if (q.isLoading) return <Loading />;
@@ -127,7 +128,7 @@ export default function Operations({ identity }: { identity: Identity }) {
           {pct(d.drift.real_data_vocabulary?.training_reference?.p10)}–{pct(d.drift.real_data_vocabulary?.training_reference?.p90)}).
         </p>
       </Panel>
-      <AuditSearch identity={identity} />
+      {audit && <AuditSearch identity={identity} />}
     </div>
   );
 }

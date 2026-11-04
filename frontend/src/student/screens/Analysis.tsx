@@ -42,8 +42,8 @@ export default function AnalysisScreen() {
     <div className="space-y-4">
       <PageTitle>{title}</PageTitle>
       <p className="text-sm">
-        <Link to="/companies" className="text-blue-800 underline">
-          Back to companies and jobs
+        <Link to="/applications" className="text-blue-800 underline">
+          Back to My Applications
         </Link>
       </p>
       {bundle.isPending && <Loading what="the analysis" />}

@@ -1,16 +1,17 @@
 // The admin dashboard (/admin/*), behind role checks: admin_viewer reads (and sees no personal
-// text); admin_editor also changes companies, postings and thresholds and runs actions.
+// text); admin_editor also changes companies and postings and runs actions.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 
 import { api, type AnnotationConfig, type Identity, loadIdentity, type Role, saveIdentity } from "./api";
-import { SCREENS } from "./admin/roles";
+import { SCREENS, SUBTABS } from "./admin/roles";
+import Applicants from "./admin/screens/Applicants";
 import Companies from "./admin/screens/Companies";
 import Feedback from "./admin/screens/Feedback";
 import Governance from "./admin/screens/Governance";
 import Models from "./admin/screens/Models";
-import Operations from "./admin/screens/Operations";
+import Operations, { AuditSearch } from "./admin/screens/Operations";
 import Overview from "./admin/screens/Overview";
 import RealCheck from "./admin/screens/RealCheck";
 import Shortlist from "./admin/screens/Shortlist";
@@ -94,21 +95,86 @@ function Annotation({ identity }: { identity: Identity }) {
   );
 }
 
+type Sub = { path: string; label: string; element: React.ReactNode };
+
+// One main tab's subtabs: a second row of links, each its own route under the tab.
+function Section({ name, base, tabs }: { name: string; base: string; tabs: Sub[] }) {
+  return (
+    <div className="space-y-3">
+      <nav aria-label={name}>
+        <ul className="flex flex-wrap gap-1 border-b border-gray-300 pb-2">
+          {tabs.map((t) => (
+            <li key={t.path}>
+              <NavLink to={`/admin/${base}/${t.path}`} className={({ isActive }) => `block rounded px-3 py-1 text-sm ${isActive ? "bg-gray-800 text-white" : "bg-white text-gray-950 hover:bg-gray-100"}`}>
+                {t.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <Routes>
+        <Route index element={<Navigate to={`/admin/${base}/${tabs[0].path}`} replace />} />
+        {tabs.map((t) => (
+          <Route key={t.path} path={t.path} element={t.element} />
+        ))}
+        <Route path="*" element={<Navigate to={`/admin/${base}/${tabs[0].path}`} replace />} />
+      </Routes>
+    </div>
+  );
+}
+
+const subtabs = (tab: keyof typeof SUBTABS, elements: Record<string, React.ReactNode>): Sub[] =>
+  SUBTABS[tab].map((t) => ({ ...t, element: elements[t.path] }));
+
+// Old routes (before the five-tab regrouping) and where they now live.
+const MOVED: [string, string][] = [
+  ["overview", "dashboard/overview"],
+  ["operations", "dashboard/health"],
+  ["shortlist", "applicants/shortlist"],
+  ["models", "analytics/models"],
+  ["real-data", "analytics/real-data"],
+  ["feedback", "analytics/feedback"],
+  ["annotate", "analytics/labels"],
+  ["governance", "audit/governance"],
+];
+
 export function AdminRoutes({ identity }: { identity: Identity }) {
   return (
     <Routes>
-      <Route index element={<Navigate to="overview" replace />} />
-      <Route path="overview" element={<Overview identity={identity} />} />
+      <Route index element={<Navigate to="dashboard" replace />} />
+      <Route
+        path="dashboard/*"
+        element={<Section name="Dashboard" base="dashboard" tabs={subtabs("dashboard", { overview: <Overview identity={identity} />, health: <Operations identity={identity} audit={false} /> })} />}
+      />
       <Route path="companies" element={<Companies identity={identity} />} />
-      <Route path="shortlist" element={<Shortlist identity={identity} />} />
+      <Route
+        path="applicants/*"
+        element={<Section name="Applicants" base="applicants" tabs={subtabs("applicants", { list: <Applicants identity={identity} />, shortlist: <Shortlist identity={identity} /> })} />}
+      />
       <Route path="students/:studentId" element={<Student identity={identity} />} />
-      <Route path="models" element={<Models identity={identity} />} />
-      <Route path="real-data" element={<RealCheck identity={identity} />} />
-      <Route path="feedback" element={<Feedback identity={identity} />} />
-      <Route path="governance" element={<Governance identity={identity} />} />
-      <Route path="operations" element={<Operations identity={identity} />} />
-      <Route path="annotate" element={<Annotation identity={identity} />} />
-      <Route path="*" element={<Navigate to="overview" replace />} />
+      <Route
+        path="analytics/*"
+        element={
+          <Section
+            name="Model Analytics"
+            base="analytics"
+            tabs={subtabs("analytics", {
+              models: <Models identity={identity} />,
+              "real-data": <RealCheck identity={identity} />,
+              feedback: <Feedback identity={identity} />,
+              labels: <Annotation identity={identity} />,
+            })}
+          />
+        }
+      />
+      <Route
+        path="audit/*"
+        element={<Section name="Audit & Privacy" base="audit" tabs={subtabs("audit", { governance: <Governance identity={identity} />, "access-log": <AuditSearch identity={identity} /> })} />}
+      />
+      {MOVED.map(([from, to]) => (
+        <Route key={from} path={from} element={<Navigate to={`/admin/${to}`} replace />} />
+      ))}
+      <Route path="*" element={<Navigate to="dashboard" replace />} />
     </Routes>
   );
 }

@@ -186,7 +186,7 @@ export type RecommendationRow = {
   requirement_type?: string;
   reason: string;
   evidence_level: number;
-  priority: number;
+  priority: number | null; // null when no posting is open (demand unavailable, docs/recommend.md)
   order: number;
   resource: { title: string; provider: string; url: string; hours: number | null; cost: string }[] | null;
   resource_note: string | null;

@@ -127,3 +127,49 @@ def test_college_adapter_maps_and_masks(tmp_path: Path) -> None:
     (tmp_path / "dataset.json").write_text(json.dumps({"synthetic": True}))
     with pytest.raises(adapter.AdapterError):
         adapter.registration(tmp_path)
+
+
+def test_ml_service_is_private_in_compose() -> None:
+    """No published port, only internal networks, and the service key is required to start."""
+    import yaml
+
+    compose = yaml.safe_load((Path(__file__).parents[1] / "docker-compose.yml").read_text())
+    service = compose["services"]["ml-service"]
+    assert "ports" not in service
+    assert service["networks"] == ["ml_internal"]
+    assert compose["networks"]["ml_internal"]["internal"] is True
+    assert service["environment"]["ML_SERVICE_API_KEY"].startswith("${ML_SERVICE_API_KEY:?")
+    published = {name for name, s in compose["services"].items() if s.get("ports")}
+    assert published <= {"api", "web"}  # the public edge only
+    ml_peers = {n for n, s in compose["services"].items() if "ml_internal" in s.get("networks", [])}
+    assert "web" not in ml_peers  # the browser-facing service never reaches the ml-service
+
+
+def test_api_client_sends_the_service_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    import urllib.request
+
+    from app.core.config import Settings
+    from app.services.ml_client import HttpMlClient
+
+    seen: list[urllib.request.Request] = []
+
+    class Reply:
+        def __enter__(self) -> "Reply":
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b"{}"
+
+    def urlopen(request: urllib.request.Request, timeout: float) -> Reply:
+        seen.append(request)
+        return Reply()
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None, ml_service_url="http://ml-service:8001", ml_service_api_key="FIXTURE-key"
+    )
+    HttpMlClient(settings)._send("GET", "/healthz", b"", "application/json")
+    assert seen[0].get_header("X-service-key") == "FIXTURE-key"

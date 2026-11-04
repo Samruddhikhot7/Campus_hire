@@ -1,5 +1,5 @@
 // The admin dashboard end to end on the running stack (make up, DEV_AUTH_ENABLED=true).
-// Companies, postings and thresholds go through the real API. The models page and the
+// Companies and postings go through the real API; the similarity threshold is fixed at 25. The models page and the
 // real-data check read FIXTURE responses (tests/fixtures/FIXTURE_study_api.json, a FIXTURE
 // real-data run) through page.route: the stack in CI has no study results and no registered
 // college dataset, and synthetic and real results never come from the same place.
@@ -54,7 +54,7 @@ test("an editor creates a company and a posting, and a student sees it", async (
   await form.getByLabel("Company", { exact: true }).selectOption(company);
   await form.getByLabel("Title", { exact: true }).fill(title);
   await form.getByLabel(/Job description/).fill(`FIXTURE job description ${tag}.\nRequirements: Python and SQL. Docker is a plus.`);
-  await form.getByLabel("Similarity threshold (%)").fill("40");
+  await expect(form.getByLabel("Similarity threshold")).toHaveText("25 out of 100 (fixed)");
   const closing = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   await form.getByLabel("Closing date").fill(closing);
   await form.getByRole("button", { name: "Save posting" }).click();
@@ -76,36 +76,43 @@ test("an editor creates a company and a posting, and a student sees it", async (
   await student.getByLabel("Student id").fill(randomUUID());
   await student.getByRole("button", { name: "Sign in" }).click();
   await student.getByRole("button", { name: /I agree to policy/ }).click();
-  await student.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Companies and jobs" }).click();
+  await student.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Companies" }).click();
   await expect(student.getByRole("region", { name: `${company}: ${title}` })).toBeVisible();
   await student.close();
 });
 
-test("an editor changes a threshold and the version history records it", async ({ page }) => {
+test("the threshold is fixed: shown read-only and refused by the API", async ({ page }) => {
   const tag = randomUUID().slice(0, 8);
   const company = `FIXTURE Threshold Corp ${tag}`;
   const headers = { "X-Dev-Admin-Id": EDITOR_ID, "X-Dev-Role": "admin_editor" };
   expect((await page.request.post("/api/v1/companies", { headers, data: { name: company, sector: "FIXTURE" } })).status()).toBe(201);
-  const created = await page.request.post("/api/v1/postings", { headers, data: { company, title: `FIXTURE threshold role ${tag}`, description: "FIXTURE description. Python.", match_threshold: 0.3 } });
+  const refused = await page.request.post("/api/v1/postings", { headers, data: { company, title: `FIXTURE threshold role ${tag}`, description: "FIXTURE description. Python.", match_threshold: 0.3 } });
+  expect(refused.status()).toBe(422);
+  const created = await page.request.post("/api/v1/postings", { headers, data: { company, title: `FIXTURE threshold role ${tag}`, description: "FIXTURE description. Python." } });
   expect(created.status()).toBe(201);
+  expect(((await created.json()) as { match_threshold: number }).match_threshold).toBe(0.25);
 
   await signIn(page, "admin_editor", EDITOR_ID);
   await page.goto("/admin/companies");
   await page.getByRole("button", { name: `${company}: FIXTURE threshold role ${tag}` }).click();
   const form = page.getByRole("form", { name: "Posting" });
-  await expect(form.getByLabel("Similarity threshold (%)")).toHaveValue("30");
-  await form.getByLabel("Similarity threshold (%)").fill("65");
-  await form.getByRole("button", { name: "Save new version" }).click();
-  await expect(page.getByText(/Saved as version 2/)).toBeVisible();
-  const history = page.getByRole("table", { name: "Version history" }).or(page.locator("table", { has: page.locator("caption", { hasText: "Version history" }) }));
-  await expect(history.first()).toContainText("65%");
-  await expect(history.first()).toContainText("30%");
+  await expect(form.getByLabel("Similarity threshold")).toHaveText("25 out of 100 (fixed)");
+  await expect(form.getByRole("spinbutton", { name: /threshold/i })).toHaveCount(0);
+});
+
+test("the admin dashboard has exactly five main tabs", async ({ page }) => {
+  await signIn(page, "admin_viewer");
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: "Admin" });
+  await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Companies & Job Postings", "Applicants", "Model Analytics", "Audit & Privacy"]);
+  await page.goto("/admin/models"); // an old route opens its new place
+  await expect(page).toHaveURL(/\/admin\/analytics\/models$/);
 });
 
 test("the models page renders the FIXTURE study and the threshold explorer moves", async ({ page }) => {
   await fixtureStudy(page);
   await signIn(page, "admin_viewer");
-  await page.goto("/admin/models");
+  await page.goto("/admin/analytics/models");
   await expect(page.getByRole("note", { name: "Simulation mode" }).first()).toHaveText(FIXTURE.study.banner);
   for (let i = 1; i <= 16; i++) await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^${i} · `) })).toBeVisible();
   await expect(page.getByRole("table", { name: "Leaderboard" }).getByRole("row")).toHaveCount(18);
@@ -124,8 +131,8 @@ test("the models page renders the FIXTURE study and the threshold explorer moves
 test("an admin viewer has no write, run or promote control", async ({ page }) => {
   await fixtureStudy(page);
   await signIn(page, "admin_viewer");
-  const write = /^(New company|New posting|Edit|Archive|Restore|Save|Promote|Approve|Run|Import|Override|Record override)/;
-  for (const screen of ["overview", "companies", "shortlist", "models", "real-data", "feedback", "governance", "operations"]) {
+  const write = /^(New company|New posting|Edit|Archive|Restore|Save|Publish|Unpublish|Promote|Approve|Run|Import|Override|Record override)/;
+  for (const screen of ["dashboard/overview", "dashboard/health", "companies", "applicants/list", "applicants/shortlist", "analytics/models", "analytics/real-data", "analytics/feedback", "audit/governance", "audit/access-log"]) {
     await page.goto(`/admin/${screen}`);
     await expect(page.getByRole("navigation", { name: "Admin" })).toBeVisible();
     await expect(page.getByText("Loading…")).toHaveCount(0);
@@ -171,7 +178,7 @@ test("the real-data check runs on a FIXTURE dataset and shows the banner", async
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   await signIn(page, "admin_editor");
-  await page.goto("/admin/real-data");
+  await page.goto("/admin/analytics/real-data");
   await page.getByRole("button", { name: "Run the model on the college dataset" }).click();
   await page.getByPlaceholder(/Purpose/).fill("FIXTURE demonstration for the review");
   await page.getByRole("button", { name: "Run the check" }).click();

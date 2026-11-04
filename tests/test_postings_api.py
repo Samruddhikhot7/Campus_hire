@@ -182,7 +182,9 @@ def test_taxonomy_import_is_editor_only_and_idempotent(api: TestClient) -> None:
     assert again["version"] == first.json()["version"]
 
     skills = {s["canonical_name"]: s for s in api.get(f"{API}/skills").json()}
-    assert skills["C++"]["prerequisites"] == ["C"]
+    # The taxonomy file's own prerequisite column (C++ after C) is validated but never stored or
+    # shown: only a verified catalogue load sets prerequisites (docs/recommend.md).
+    assert skills["C++"]["prerequisites"] == []
     assert "ReactJS" in skills["React"]["aliases"]
 
 

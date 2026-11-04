@@ -736,6 +736,20 @@ class FeedbackEntry(Base):
     method_version: Mapped[str] = mapped_column(String(64))
 
 
+class FeedbackAspectConfig(Base):
+    """One saved feedback aspect configuration (ml/feedback/aspects.py). Append-only: the latest
+    version is active; with none, configs/feedback.json applies."""
+
+    __tablename__ = "feedback_aspect_configs"
+
+    version: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    # [{"aspect": name, "keywords": [...]}, ...]: a list, because JSONB does not keep key order.
+    aspects: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    fallback_aspect: Mapped[str] = mapped_column(String(40))
+    created_by: Mapped[uuid.UUID] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 # ----------------------------------------------------------------------------- governance
 
 ANALYSIS_STATUSES = ("queued", "running", "ready", "failed")

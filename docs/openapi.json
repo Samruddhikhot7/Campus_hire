@@ -248,6 +248,48 @@
     "title": "AnnotationResume",
     "type": "object"
    },
+   "ApplicationIn": {
+    "properties": {
+     "posting_id": {
+      "format": "uuid",
+      "title": "Posting Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "posting_id"
+    ],
+    "title": "ApplicationIn",
+    "type": "object"
+   },
+   "AspectsIn": {
+    "properties": {
+     "aspects": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxProperties": 10,
+      "minProperties": 1,
+      "title": "Aspects",
+      "type": "object"
+     },
+     "fallback_aspect": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Fallback Aspect",
+      "type": "string"
+     }
+    },
+    "required": [
+     "aspects",
+     "fallback_aspect"
+    ],
+    "title": "AspectsIn",
+    "type": "object"
+   },
    "Body_import_feedback_api_v1_admin_feedback_import_post": {
     "properties": {
      "file": {
@@ -1017,15 +1059,13 @@
      "match_threshold": {
       "anyOf": [
        {
-        "maximum": 1.0,
-        "minimum": 0.0,
         "type": "number"
        },
        {
         "type": "null"
        }
       ],
-      "description": "combined match score (0 to 1) needed before a prediction is made; unset: the configured default, flagged unvalidated",
+      "description": "read-only: the similarity threshold is fixed at 0.25 for every posting (CLAUDE.md rule 11). Leave it out; any other value is refused with 422 threshold_fixed",
       "title": "Match Threshold"
      },
      "role_family": {
@@ -1077,9 +1117,16 @@
       "title": "Valid Until"
      },
      "visible_to_students": {
-      "default": true,
-      "title": "Visible To Students",
-      "type": "boolean"
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "omitted: a new posting starts unpublished and an edit keeps the current state. Publish and unpublish with POST /postings/{id}/publish and /unpublish",
+      "title": "Visible To Students"
      }
     },
     "required": [
@@ -1133,15 +1180,9 @@
       "type": "boolean"
      },
      "match_threshold": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Match Threshold"
+      "default": 0.25,
+      "title": "Match Threshold",
+      "type": "number"
      },
      "posting_id": {
       "format": "uuid",
@@ -1168,6 +1209,11 @@
      },
      "status": {
       "title": "Status",
+      "type": "string"
+     },
+     "threshold_source": {
+      "default": "fixed policy (2026-11-02), not validated",
+      "title": "Threshold Source",
       "type": "string"
      },
      "title": {
@@ -1317,15 +1363,9 @@
       "title": "Drive Date"
      },
      "match_threshold": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Match Threshold"
+      "default": 0.25,
+      "title": "Match Threshold",
+      "type": "number"
      },
      "n_skills": {
       "title": "N Skills",
@@ -1349,6 +1389,11 @@
      },
      "status": {
       "title": "Status",
+      "type": "string"
+     },
+     "threshold_source": {
+      "default": "fixed policy (2026-11-02), not validated",
+      "title": "Threshold Source",
       "type": "string"
      },
      "title": {
@@ -1435,15 +1480,13 @@
      "match_threshold": {
       "anyOf": [
        {
-        "maximum": 1.0,
-        "minimum": 0.0,
         "type": "number"
        },
        {
         "type": "null"
        }
       ],
-      "description": "combined match score (0 to 1) needed before a prediction is made; unset: the configured default, flagged unvalidated",
+      "description": "read-only: the similarity threshold is fixed at 0.25 for every posting (CLAUDE.md rule 11). Leave it out; any other value is refused with 422 threshold_fixed",
       "title": "Match Threshold"
      },
      "role_family": {
@@ -1495,9 +1538,16 @@
       "title": "Valid Until"
      },
      "visible_to_students": {
-      "default": true,
-      "title": "Visible To Students",
-      "type": "boolean"
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "omitted: a new posting starts unpublished and an edit keeps the current state. Publish and unpublish with POST /postings/{id}/publish and /unpublish",
+      "title": "Visible To Students"
      }
     },
     "required": [
@@ -3188,6 +3238,7 @@
   },
   "/api/v1/admin/feedback/analytics": {
    "get": {
+    "description": "Aspect x sentiment counts per drive or company. No feedback text, for any role.",
     "operationId": "feedback_analytics_api_v1_admin_feedback_analytics_get",
     "parameters": [
      {
@@ -3264,6 +3315,180 @@
      }
     },
     "summary": "Feedback Analytics",
+    "tags": [
+     "feedback"
+    ]
+   }
+  },
+  "/api/v1/admin/feedback/aspects": {
+   "get": {
+    "operationId": "get_aspects_api_v1_admin_feedback_aspects_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Aspects Api V1 Admin Feedback Aspects Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Aspects",
+    "tags": [
+     "feedback"
+    ]
+   },
+   "put": {
+    "operationId": "put_aspects_api_v1_admin_feedback_aspects_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AspectsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Put Aspects Api V1 Admin Feedback Aspects Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Aspects",
     "tags": [
      "feedback"
     ]
@@ -4108,11 +4333,11 @@
   },
   "/api/v1/admin/overview": {
    "get": {
-    "description": "Cohort counts. Filters: batch (graduation year from the verified college record) and\ncompany. No sensitive attribute is collected, so none can be a filter.",
+    "description": "Cohort counts. Filters: batch (the graduation year as stated on the student's latest\nr\u00e9sum\u00e9: academic data is read only from the r\u00e9sum\u00e9) and company. No sensitive attribute is\ncollected, so none can be a filter.",
     "operationId": "overview_api_v1_admin_overview_get",
     "parameters": [
      {
-      "description": "graduation year (verified record)",
+      "description": "graduation year on the r\u00e9sum\u00e9",
       "in": "query",
       "name": "batch",
       "required": false,
@@ -4125,7 +4350,7 @@
          "type": "null"
         }
        ],
-       "description": "graduation year (verified record)",
+       "description": "graduation year on the r\u00e9sum\u00e9",
        "title": "Batch"
       }
      },
@@ -4844,6 +5069,510 @@
     ]
    }
   },
+  "/api/v1/admin/postings/{posting_id}/applicants": {
+   "get": {
+    "operationId": "list_applicants_api_v1_admin_postings__posting_id__applicants_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "qualification",
+      "required": false,
+      "schema": {
+       "default": "all",
+       "pattern": "^(all|qualified|below_threshold|pending|analysis_failed)$",
+       "title": "Qualification",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "json",
+       "pattern": "^(json|csv)$",
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Purpose",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Purpose"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Applicants",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/postings/{posting_id}/applicants/{application_id}": {
+   "get": {
+    "operationId": "applicant_detail_api_v1_admin_postings__posting_id__applicants__application_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Purpose",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Purpose"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Applicant Detail Api V1 Admin Postings  Posting Id  Applicants  Application Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Applicant Detail",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/postings/{posting_id}/applicants/{application_id}/resume": {
+   "get": {
+    "description": "The r\u00e9sum\u00e9 information the role may see. Editors: the masked text (name, e-mail and\nphone removed) and the profile items. Viewers: academics and skills only.",
+    "operationId": "applicant_resume_api_v1_admin_postings__posting_id__applicants__application_id__resume_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Purpose",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Purpose"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Applicant Resume Api V1 Admin Postings  Posting Id  Applicants  Application Id  Resume Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Applicant Resume",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/postings/{posting_id}/applicants/{application_id}/resume/file": {
+   "get": {
+    "operationId": "applicant_resume_file_api_v1_admin_postings__posting_id__applicants__application_id__resume_file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Purpose",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Purpose"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Applicant Resume File",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
   "/api/v1/admin/real-data-check": {
    "get": {
     "operationId": "get_check_api_v1_admin_real_data_check_get",
@@ -5136,7 +5865,7 @@
   },
   "/api/v1/admin/shortlist": {
    "get": {
-    "description": "Students ranked for a posting by match score, then outlook. Decisions are people's.",
+    "description": "Applicants ranked for a posting by match score, then outlook. Decisions are people's.",
     "operationId": "shortlist_api_v1_admin_shortlist_get",
     "parameters": [
      {
@@ -5645,7 +6374,7 @@
   },
   "/api/v1/admin/students/{student_id}": {
    "get": {
-    "description": "One student's case: profile, r\u00e9sum\u00e9, matches, outlooks, explanations and audit trail.\nNeeds a stated purpose (audited). Admin viewers see no personal text: no masked r\u00e9sum\u00e9\ntext and no profile items, only academics (as stated on the r\u00e9sum\u00e9) and skills.",
+    "description": "One student's case: profile, r\u00e9sum\u00e9, matches, outlooks, explanations and audit trail.\nNeeds a stated purpose (audited). Admin viewers see no personal text: no masked r\u00e9sum\u00e9\ntext and no profile items, only academics (as stated on the r\u00e9sum\u00e9) and skills.\n\nOnly students who applied in the app (at least one `student_applications` row) can be\nviewed. A r\u00e9sum\u00e9 upload, a plain analysis, a prediction or a recommendation is not an\napplication: such a student answers 404, as an unknown one does.",
     "operationId": "student_detail_api_v1_admin_students__student_id__get",
     "parameters": [
      {
@@ -6219,6 +6948,387 @@
     "summary": "Explain Analysis",
     "tags": [
      "analyses"
+    ]
+   }
+  },
+  "/api/v1/applications": {
+   "get": {
+    "operationId": "list_applications_api_v1_applications_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Applications Api V1 Applications Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Applications",
+    "tags": [
+     "applications"
+    ]
+   },
+   "post": {
+    "operationId": "apply_api_v1_applications_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApplicationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "201": {
+      "description": "applied"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apply",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/v1/applications/{application_id}": {
+   "get": {
+    "operationId": "get_application_api_v1_applications__application_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Application Api V1 Applications  Application Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Application",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/v1/applications/{application_id}/reanalyse": {
+   "post": {
+    "operationId": "reanalyse_api_v1_applications__application_id__reanalyse_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reanalyse",
+    "tags": [
+     "applications"
     ]
    }
   },
@@ -7226,7 +8336,7 @@
   },
   "/api/v1/me/export": {
    "get": {
-    "description": "Everything stored about the signed-in student: r\u00e9sum\u00e9 metadata, the profile as confirmed,\nskills, analyses with their stored stages, the consent log and deletion requests.",
+    "description": "Everything stored about the signed-in student: r\u00e9sum\u00e9 metadata, the profile as confirmed,\nskills, analyses with their stored stages, applications, the consent log and deletion\nrequests.",
     "operationId": "export_me_api_v1_me_export_get",
     "parameters": [
      {
@@ -7914,6 +9024,190 @@
     ]
    }
   },
+  "/api/v1/postings/{posting_id}/publish": {
+   "post": {
+    "description": "Students can see and apply to the posting (admin editors only).",
+    "operationId": "publish_posting_api_v1_postings__posting_id__publish_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PostingOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Publish Posting",
+    "tags": [
+     "postings"
+    ]
+   }
+  },
+  "/api/v1/postings/{posting_id}/unpublish": {
+   "post": {
+    "description": "Students no longer see it or apply; existing applications are kept (admin editors only).",
+    "operationId": "unpublish_posting_api_v1_postings__posting_id__unpublish_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "posting_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Posting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-student-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Student-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-admin-id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Admin-Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-dev-role",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PostingOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Unpublish Posting",
+    "tags": [
+     "postings"
+    ]
+   }
+  },
   "/api/v1/postings/{posting_id}/versions": {
    "get": {
     "description": "The version history (read-only for admin viewers).",
@@ -8553,7 +9847,7 @@
     ]
    },
    "post": {
-    "description": "Upload a PDF, DOCX or TXT r\u00e9sum\u00e9 (max 5 MB). Parsing runs as a background job. Send an\nIdempotency-Key header to make a retried upload return the first answer.",
+    "description": "Upload a PDF r\u00e9sum\u00e9 (max 5 MB); any other type is refused with 415. Parsing runs as a\nbackground job. Send an Idempotency-Key header to make a retried upload return the first\nanswer. The parser itself keeps DOCX and TXT for the college import and its evaluation.",
     "operationId": "upload_resume_api_v1_resumes_post",
     "parameters": [
      {

@@ -75,15 +75,13 @@ def import_taxonomy(session: Session, incoming: Taxonomy) -> dict[str, Any]:
             unchanged += 1
     session.flush()
     for skill in incoming.skills:
-        row = stored[skill.canonical_name]
-        prereqs = [stored[p].id for p in skill.prerequisites]
-        if list(row.prerequisites) != prereqs:
-            row.prerequisites = prereqs
-        row.taxonomy_ref = result.version
+        stored[skill.canonical_name].taxonomy_ref = result.version
     session.flush()
     from app.services.catalogues import reapply_prerequisites
 
-    reapply_prerequisites(session)  # prerequisites.csv, when loaded, wins over the taxonomy file
+    # The taxonomy file's own prerequisite column is validated but never stored: the draft
+    # prerequisites came from it, so skills.prerequisites holds only a verified catalogue load.
+    reapply_prerequisites(session)
     return {
         "version": result.version,
         "skills": len(result.skills),

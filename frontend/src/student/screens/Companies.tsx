@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { ApiError } from "../../api";
 import { call, isNoModel } from "../client";
-import { keys, usePostings, useResumes } from "../queries";
-import type { AnalysisBundle, PostingOut } from "../types";
+import { keys, useApplications, usePostings, useResumes } from "../queries";
+import type { ApplicationSummary, PostingOut } from "../types";
 import { Card, Empty, ErrorState, Loading, NoModel, Notice, PageTitle } from "../ui";
 import { day } from "../words";
 
@@ -36,19 +36,22 @@ export default function Companies() {
     })),
   });
   const resume = resumes.data?.find((r) => r.parse_status === "parsed");
+  const applications = useApplications();
+  const applied = new Map((applications.data ?? []).map((a) => [a.posting_id, a.application_id]));
+  // Apply: one application per posting; it starts the analysis of the latest confirmed résumé.
   const start = useMutation({
-    mutationFn: (postingId: string) => call<AnalysisBundle>("createAnalysisApiV1AnalysesPost", { body: { resume_id: resume?.id, posting_id: postingId } }),
-    onSuccess: (b) => navigate(`/analysis/${b.analysis_id}`),
+    mutationFn: (postingId: string) => call<ApplicationSummary>("applyApiV1ApplicationsPost", { body: { posting_id: postingId } }),
+    onSuccess: (a) => navigate(`/applications/${a.application_id}`),
   });
 
   if (isNoModel(start.error)) return <NoModel />;
   return (
     <div className="space-y-4">
-      <PageTitle>Companies and jobs</PageTitle>
-      <p className="text-sm text-gray-800">Job descriptions published by the placement cell. Choose one to compare with your confirmed résumé.</p>
+      <PageTitle>Companies</PageTitle>
+      <p className="text-sm text-gray-800">Job descriptions published by the placement cell. Apply to one to compare it with your confirmed résumé.</p>
       {!resumes.isPending && !resume && (
         <Notice tone="warn">
-          Upload and confirm a résumé before analysing a job. <Link to="/resume" className="underline">Go to Résumé</Link>
+          Upload and confirm a PDF résumé before applying. <Link to="/resume" className="underline">Go to My Resume</Link>
         </Notice>
       )}
       {start.isError && <StartError error={start.error} />}
@@ -77,14 +80,18 @@ export default function Companies() {
                     </p>
                   </>
                 )}
-                <button
-                  className="btn-primary mt-3"
-                  disabled={!resume || start.isPending}
-                  onClick={() => start.mutate(p.posting_id)}
-                  aria-label={`Analyse my résumé for ${p.company}: ${p.title}`}
-                >
-                  {start.isPending && start.variables === p.posting_id ? "Starting…" : "Analyse my résumé for this job"}
-                </button>
+                {applied.has(p.posting_id) ? (
+                  <p className="mt-3 text-sm">
+                    You applied.{" "}
+                    <Link to={`/applications/${applied.get(p.posting_id)}`} className="text-blue-800 underline">
+                      Open the application
+                    </Link>
+                  </p>
+                ) : (
+                  <button className="btn-primary mt-3" disabled={!resume || start.isPending} onClick={() => start.mutate(p.posting_id)} aria-label={`Apply to ${p.company}: ${p.title}`}>
+                    {start.isPending && start.variables === p.posting_id ? "Applying…" : "Apply"}
+                  </button>
+                )}
               </Card>
             </li>
           );

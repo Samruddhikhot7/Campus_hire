@@ -32,12 +32,24 @@ export type MatchPayload = {
   data_provenance: string;
 };
 
+// Why a similarity score is below the threshold, from the stored numbers only (skill_report.py).
+export type LowScoreReasons = {
+  summary: string;
+  points_short: number | null;
+  signals: { signal: string; label: string; available: boolean; score?: number; score_100?: number; weight?: number; contribution?: number; not_added?: number }[];
+  reasons: { code: string; text: string; skills?: string[] }[];
+  basis: string;
+};
+
 export type GatePayload = {
   score: number | null;
+  score_100?: number | null; // floor(100 × score): a shown 25 always means passed
   threshold: number;
   threshold_source: string;
+  threshold_policy?: string;
   passed: boolean;
   message: string | null;
+  reasons?: LowScoreReasons | null;
 };
 
 export type Readiness = {
@@ -113,7 +125,7 @@ export type PlanRow = {
   requirement_type?: string;
   reason: string;
   order: number;
-  priority?: number;
+  priority?: number | null; // null when no posting is open (demand unavailable)
   resource: Resource[] | null;
   resource_note: string | null;
   done: boolean;
@@ -135,7 +147,20 @@ export type PlanPayload = {
   data_provenance: string;
   banner?: string;
   what_if: { status: string; reason?: string; label?: string };
+  skill_categories?: SkillCategories;
+  job_suggestions?: { items: Suggestion[]; n: number; note: string };
 };
+
+export type CategoryRow = { skill: string; requirement_type: string; weight: number; evidence_level: number | null; evidence: string | null; counted_in_similarity: boolean | null };
+export type SkillCategories = {
+  matched: CategoryRow[];
+  weak: CategoryRow[];
+  missing: CategoryRow[];
+  counts: Record<"matched" | "weak" | "missing", number>;
+  definitions: Record<"matched" | "weak" | "missing", string>;
+  source: string;
+};
+export type Suggestion = { order?: number; code: string; skill: string; requirement_type: string; category: string; text: string; basis: string; resource: Resource[] | null; resource_note: string | null };
 
 type Stage<P> = { status: string; payload?: P; prediction_id?: string; recommendation_id?: string; reason?: string; request?: string };
 
@@ -167,3 +192,32 @@ export type AnalysisBundle = {
 export type AnalysisSummary = { analysis_id: string; status: string; posting_id: string; posting_version: number; created_at: string | null };
 
 export type Job = { id: string; status: string; error: string | null };
+
+// Student applications (GET /applications, /applications/{id}). Not a placement outcome.
+export type Qualification = "qualified" | "below_threshold" | "pending" | "analysis_failed";
+export type AnalysisLine = {
+  analysis_id: string;
+  status: string;
+  qualification: Qualification;
+  posting_version: number;
+  threshold_policy: string;
+  similarity: { score: number | null; score_100: number | null; passed: boolean | null };
+  outlook: { status: string | null; kind: "probability" | "readiness" | null; prediction_id: string | null };
+  error: string | null;
+  created_at: string | null;
+};
+export type ApplicationSummary = {
+  application_id: string;
+  status: string;
+  posting_id: string;
+  posting_version_applied: number | null;
+  title: string | null;
+  company: string | null;
+  applied_at: string | null;
+  threshold_100: number;
+  threshold_source: string;
+  qualification: Qualification;
+  latest_analysis_id: string | null;
+  latest: AnalysisLine | null;
+};
+export type ApplicationDetail = ApplicationSummary & { analysis: AnalysisBundle | null; history: AnalysisLine[] };

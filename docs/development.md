@@ -62,6 +62,16 @@ volume: after changing `package-lock.json`, run `docker compose down -v` (this a
 database) or `docker volume rm campus_web_node_modules`. A quicker refresh is
 `docker compose exec web npm ci && docker compose restart web`.
 
+## Clean-stack acceptance (`make acceptance`)
+
+`infra/scripts/acceptance.sh` starts a separate Compose project (`campus_accept`, API on
+127.0.0.1:18000, web on 127.0.0.1:15173) with empty volumes, migrates it, imports the FIXTURE
+taxonomy, registers the SIMULATION serving cell from `results/placement_study/` when it exists
+(approved by a second editor, then promoted), runs the Playwright journeys in
+`frontend/tests/e2e/` and removes the project with its volumes. Your development stack is not
+touched. Needs `DEV_AUTH_ENABLED=true` in `.env`. The student journey applies to one posting
+above and one below the fixed 0.25 and checks both branches.
+
 ## Health
 
 - `GET /healthz`: liveness. Does not touch dependencies. Used by the container healthcheck.
@@ -97,6 +107,9 @@ string `extra` fields and tracebacks. Access logs record the path without the qu
 - The images run Python 3.11, so numpy is pinned to 2.4 and scipy to 1.17 (2.5 and 1.18 need
   3.12). The ml-service image is about 2.4 GB because it contains torch and bert-base-uncased.
 - xgboost 3.3+ needs Python 3.12, so the pin is `>=3.2.0,<3.5` (3.2.0 on the 3.11 images).
+- shap 0.52+ needs Python 3.12, so the pin is `>=0.51.0,<0.55` (0.51.0 on the 3.11 images, which
+  makes SHAP explanations work in the ml-service image). Explainers are built at request time from
+  stored arrays (`ml/explain/serve.py`), never unpickled, so the version difference is safe.
 - The admin web screens use the interim X-Dev-Admin-Id/X-Dev-Role identity (DEV_AUTH_ENABLED).
   The student dashboard ([student_dashboard.md](student_dashboard.md)) uses X-Dev-Student-Id
   through `VITE_DEV_AUTH`, which compose sets from DEV_AUTH_ENABLED, until /auth/* (M9) exists.

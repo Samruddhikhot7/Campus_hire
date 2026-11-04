@@ -73,20 +73,92 @@ def test_gap_focus_improve_and_priority() -> None:
     out = run({"Python", "SQL", "React"})
     focus = {r["skill"]: r for r in out["focus_skills"]}
     improve = {r["skill"]: r for r in out["improve_skills"]}
-    # Evidence 0 (React listed only; PostgreSQL and JavaScript missing) -> FOCUS.
-    assert set(focus) == {"React", "PostgreSQL", "JavaScript"}
-    assert set(improve) == {"Python"}  # evidence 1
+    # Missing (PostgreSQL, JavaScript) -> FOCUS. Limited evidence -> IMPROVE: React listed only
+    # (0), Python in a project only (1). SQL (internship, 2) is demonstrated: in neither list.
+    assert set(focus) == {"PostgreSQL", "JavaScript"}
+    assert set(improve) == {"Python", "React"}
     assert "SQL" not in focus
     assert "SQL" not in improve
     assert improve["Python"]["gap"] == pytest.approx(0.2)  # 0.4 * (1 - 1/2)
     assert improve["Python"]["priority"] == pytest.approx(0.2)  # x demand 1.0
+    assert improve["React"]["gap"] == pytest.approx(0.2)  # 0.2 * (1 - 0/2)
+    assert improve["React"]["priority"] == pytest.approx(0.1)  # x demand 0.5
     assert focus["PostgreSQL"]["priority"] == pytest.approx(0.05)
-    assert focus["React"]["confirmed"] is True
-    assert "listed only" in focus["React"]["reason"]
+    assert improve["React"]["confirmed"] is True
+    assert "listed only" in improve["React"]["reason"]
     assert "not on your confirmed skills" in focus["PostgreSQL"]["reason"]
     # Mandatory above preferred, then priority.
-    assert [r["skill"] for r in out["focus_skills"]] == ["PostgreSQL", "React", "JavaScript"]
-    assert [r["order"] for r in out["focus_skills"]] == [1, 2, 3]
+    assert [r["skill"] for r in out["focus_skills"]] == ["PostgreSQL", "JavaScript"]
+    assert [r["skill"] for r in out["improve_skills"]] == ["Python", "React"]
+    assert [r["order"] for r in out["focus_skills"]] == [1, 2]
+    assert out["demand_note"] is None
+
+
+def test_evidence_levels_0_1_2_and_missing_versus_listed_only() -> None:
+    """Level 0 listed only, 1 project, 2 internship or certificate; missing is also level 0 but
+    stays apart from listed-only in category, reason and list."""
+    items = [
+        {"item_type": "project", "data": {"technologies": ["Python"]}},
+        {"item_type": "internship", "data": {"role": "Intern", "description": "Docker"}},
+        {"item_type": "certification", "data": {"title": "FIXTURE React Certificate"}},
+    ]
+    posting = [PostingSkill(n, 1.0, "mandatory") for n in ("SQL", "Python", "Docker", "React")]
+    out = plan.recommend(
+        [*posting, PostingSkill("Java", 1.0, "mandatory")],
+        {"SQL", "Python", "Docker", "React"},
+        items,
+        TAXONOMY,
+        {},
+        {},
+        None,
+        {},
+        None,
+    )
+    rows = {r["skill"]: r for r in out["skills"]}
+    assert {n: rows[n]["evidence_level"] for n in rows} == {
+        "SQL": 0,
+        "Python": 1,
+        "Docker": 2,
+        "React": 2,
+        "Java": 0,
+    }
+    # Same level 0, different meaning.
+    assert (rows["SQL"]["evidence_category"], rows["Java"]["evidence_category"]) == (
+        "weak",
+        "missing",
+    )
+    assert (rows["SQL"]["confirmed"], rows["Java"]["confirmed"]) == (True, False)
+    assert "listed only" in rows["SQL"]["reason"]
+    assert "not on your confirmed skills" in rows["Java"]["reason"]
+    assert [r["skill"] for r in out["focus_skills"]] == ["Java"]
+    assert sorted(r["skill"] for r in out["improve_skills"]) == ["Python", "SQL"]
+    # Level 2 is demonstrated: never shown as something to focus on or improve.
+    listed = {r["skill"] for r in out["focus_skills"] + out["improve_skills"]}
+    assert not listed & {"Docker", "React"}
+
+
+def test_zero_weight_skill_leaves_no_gap() -> None:
+    out = plan.recommend(
+        [PostingSkill("SQL", 0.0, "mandatory")], set(), [], TAXONOMY, {}, {}, None, {}, None
+    )
+    assert out["focus_skills"] == []
+    assert out["skills"][0]["evidence_category"] == "missing"
+
+
+def test_no_open_posting_leaves_demand_unavailable() -> None:
+    """demand is undefined (not zero) with no open posting: no value is invented, priority is
+    null and the gap ranks instead."""
+    out = plan.recommend(POSTING, {"Python"}, ITEMS, TAXONOMY, None, {}, None, {}, None)
+    assert out["demand_note"] == plan.NO_OPEN_POSTINGS
+    assert all(r["demand"] is None and r["priority"] is None for r in out["skills"])
+    # Mandatory first, then gap: SQL 0.2, PostgreSQL 0.1; preferred React 0.2, JavaScript 0.1.
+    assert [r["skill"] for r in out["focus_skills"]] == [
+        "SQL",
+        "PostgreSQL",
+        "React",
+        "JavaScript",
+    ]
+    assert out["rules"]["demand"] == plan.DEMAND_RULE
 
 
 def test_every_posting_skill_gets_a_category() -> None:
@@ -195,7 +267,41 @@ def test_catalogues_refuse_what_is_not_curated() -> None:
 
 def test_demand() -> None:
     assert plan.demand([{"SQL", "Python"}, {"SQL"}]) == {"SQL": 1.0, "Python": 0.5}
-    assert plan.demand([]) == {}
+    assert plan.demand([]) is None  # no open posting: undefined, never zero
+
+
+def test_prerequisite_cycle_is_reported_not_ordered() -> None:
+    """A cycle cannot be loaded from prerequisites.csv; if one reaches the ordering anyway (for
+    example from an older load), its skills are not forced into an invalid order: they follow in
+    rank order and the response names them."""
+    cyclic = {"React": ["JavaScript"], "JavaScript": ["React"], "PostgreSQL": ["SQL"]}
+    out = run(set(), prerequisites=cyclic)
+    names = [r["skill"] for r in out["focus_skills"]]
+    assert names.index("SQL") < names.index("PostgreSQL")  # the valid edge is kept
+    assert names[-2:] == ["React", "JavaScript"]  # the cycle: after the others, by rank
+    assert out["prerequisite_cycle"] == ["JavaScript", "React"]
+    assert out["ordering_note"] == plan.PREREQUISITE_CYCLE.format(skills="JavaScript, React")
+    _, stuck = plan.ordered_with_cycles(out["focus_skills"], cyclic)
+    assert stuck == ["React", "JavaScript"]
+    assert run(set(), prerequisites={"React": ["JavaScript"]})["prerequisite_cycle"] is None
+
+
+def test_unreviewed_resources_are_refused() -> None:
+    header = b"skill,title,provider,url,hours,cost,reviewer\n"
+    row = b"SQL,FIXTURE course,FIXTURE provider,https://example.com/x,,free,"
+    with pytest.raises(catalogues.CatalogueError, match="UNREVIEWED"):
+        catalogues.parse_resources(header + row + b"UNREVIEWED draft\n", KNOWN)
+    assert catalogues.parse_resources(header + row + b"FIXTURE reviewer\n", KNOWN)["SQL"]
+
+
+def test_missing_catalogue_messages_are_exact() -> None:
+    assert plan.PREREQUISITES_MISSING == (
+        "prerequisites.csv has not been loaded: ordered by priority only"
+    )
+    assert plan.NO_RESOURCE == "no curated resource yet"
+    out = run(set())
+    assert out["ordering_note"] == plan.PREREQUISITES_MISSING
+    assert {r["resource_note"] for r in out["focus_skills"]} == {plan.NO_RESOURCE}
 
 
 # ----------------------------------------------------------------------------- what-if
@@ -338,3 +444,108 @@ def test_precision_at_5_with_interval(tmp_path: Path, capsys: pytest.CaptureFixt
     path.write_text(json.dumps({"synthetic": False, "guidelines_version": "F", "lists": lists}))
     assert evaluate.main(["--provenance", "real", "--ratings", str(path)]) == 0
     assert evaluate.main(["--provenance", "synthetic", "--ratings", str(path)]) == 2
+
+
+def test_lift_candidates_need_a_stored_interval() -> None:
+    """Without a posting the what-if candidates come from the stored training-split lift, and
+    only from entries whose lift and bootstrap interval both exist. Nothing is filled in."""
+    from types import SimpleNamespace
+
+    from app.services import recommendations as svc
+
+    top = [
+        {"skill": "Docker", "lift": 1.4, "interval": [1.1, 1.8], "support": 60},
+        {"skill": "SQL", "lift": 1.3},  # no interval
+        {"skill": "React", "lift": 1.2, "interval": [None, 1.5]},
+        {"skill": "Python", "lift": 1.1, "interval": [1.0, float("nan")]},
+        {"skill": "Kotlin", "lift": 1.05, "interval": [1.0, 1.1]},  # not in the taxonomy
+        {"skill": "Java", "lift": 1.0, "interval": [0.9, 1.2]},
+    ]
+    model = SimpleNamespace(metrics={"skill_lift": {"split": "train", "top": top}})
+    stored = svc.stored_lift(model)  # type: ignore[arg-type]
+    assert stored is not None
+    assert list(stored) == ["Docker", "Kotlin", "Java"]
+    assert stored["Docker"] == {
+        "lift": 1.4,
+        "interval": [1.1, 1.8],
+        "support": 60,
+        "split": "train",
+    }
+    assert svc.lift_candidates(stored, KNOWN, {"Java"}) == ["Docker"]
+    assert svc.stored_lift(SimpleNamespace(metrics={})) is None  # type: ignore[arg-type]
+
+
+DRAFTS = Path(__file__).resolve().parents[1] / "data" / "taxonomy"
+
+
+def test_inactive_drafts_are_never_loaded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Claude-written drafts are refused by fingerprint. A FIXTURE file stands in for them
+    (data/ is gitignored, so the check cannot depend on the drafts being present)."""
+    prereq = (FIXTURES / "FIXTURE_prerequisites.csv").read_bytes()
+    resources = (FIXTURES / "FIXTURE_resources.csv").read_bytes()
+    monkeypatch.setattr(
+        catalogues,
+        "INACTIVE_DRAFTS",
+        {catalogues.sha256(prereq): "prerequisites.csv", catalogues.sha256(resources): "r"},
+    )
+    with pytest.raises(catalogues.CatalogueError, match="inactive, unreviewed draft"):
+        catalogues.parse_prerequisites(prereq, KNOWN)
+    with pytest.raises(catalogues.CatalogueError, match="inactive, unreviewed draft"):
+        catalogues.parse_resources(resources, KNOWN)
+
+
+def test_the_draft_files_on_disk_are_the_inactive_ones() -> None:
+    """When the drafts exist locally, they are exactly the fingerprints refused."""
+    full_taxonomy = (
+        {s.canonical_name for s in load_taxonomy(DRAFTS / "draft_taxonomy_2026.csv").skills}
+        if (DRAFTS / "draft_taxonomy_2026.csv").is_file()
+        else KNOWN
+    )
+    for name, parse in (
+        ("prerequisites.csv", catalogues.parse_prerequisites),
+        ("resources.csv", catalogues.parse_resources),
+    ):
+        path = DRAFTS / name
+        if path.is_file():
+            data = path.read_bytes()
+            assert catalogues.INACTIVE_DRAFTS[catalogues.sha256(data)] == name
+            with pytest.raises(catalogues.CatalogueError, match="inactive, unreviewed draft"):
+                parse(data, full_taxonomy)
+
+
+def _manifest(data: bytes, kind: str = "prerequisites", **extra: str) -> dict[str, str]:
+    return {
+        "catalogue": kind,
+        "file_sha256": catalogues.sha256(data),
+        "verified_by": "FIXTURE verifier",
+        "verified_on": "2026-11-01",
+        "source": "FIXTURE syllabus",
+        "statement": "FIXTURE: every row checked",
+        **extra,
+    }
+
+
+def test_verification_manifest_is_bound_to_the_file_and_a_named_person() -> None:
+    data = (FIXTURES / "FIXTURE_prerequisites.csv").read_bytes()
+    today = date(2026, 11, 2)
+    ok = catalogues.check_verification(_manifest(data), data, "prerequisites", today)
+    assert ok["verified_by"] == "FIXTURE verifier"
+    cases = [
+        ({"file_sha256": "0" * 64}, "does not match the file"),
+        ({"catalogue": "resources"}, "this load is 'prerequisites'"),
+        ({"verified_by": "Claude (Anthropic)"}, "not independently verified"),
+        ({"verified_by": "AI assistant"}, "not independently verified"),
+        ({"source": "UNREVIEWED draft"}, "not independently verified"),
+        ({"source": "generated list"}, "not independently verified"),
+        ({"verified_on": "2026-12-01"}, "in the future"),
+        ({"verified_on": "Nov 2026"}, "YYYY-MM-DD"),
+        ({"statement": " "}, "missing statement"),
+        ({"approved": "yes"}, "unknown fields"),
+    ]
+    for change, message in cases:
+        with pytest.raises(catalogues.CatalogueError, match=message):
+            catalogues.check_verification(_manifest(data, **change), data, "prerequisites", today)
+    # An edited copy needs its own manifest: the one for the original no longer matches.
+    edited = data + b"Docker,Python\n"
+    with pytest.raises(catalogues.CatalogueError, match="does not match the file"):
+        catalogues.check_verification(_manifest(data), edited, "prerequisites", today)

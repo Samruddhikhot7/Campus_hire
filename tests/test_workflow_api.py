@@ -309,6 +309,28 @@ def test_workflow_with_the_serving_model(
         b = api.get(f"{API}/analyses/{b['analysis_id']}").json()
         assert b["stages"]["explain"]["status"] == "ready"
         assert b["stages"]["explain"]["payload"]["data_provenance"] == "synthetic"
+        # Every ML response, through the bundle and through its own route, names its model and
+        # its data (rule 6), and the synthetic ones carry the banner (rule 1).
+        prediction_id = b["stages"]["predict"]["payload"]["prediction_id"]
+        ml_responses = {
+            "bundle predict": b["stages"]["predict"]["payload"],
+            "bundle explain": b["stages"]["explain"]["payload"],
+            "bundle recommend": b["stages"]["recommend"]["payload"],
+            "prediction": api.get(f"{API}/predictions/{prediction_id}").json(),
+            "explanation": api.get(f"{API}/predictions/{prediction_id}/explanation").json(),
+            "recommendations": api.get(
+                f"{API}/recommendations", params={"resume_id": rid, "posting_id": pid}
+            ).json(),
+        }
+        for name, body in ml_responses.items():
+            assert body.get("model_version"), name
+            assert body.get("data_provenance") in ("real", "synthetic"), name
+            if body["data_provenance"] == "synthetic":
+                assert str(body.get("banner", "")).startswith("SIMULATION"), name
+        for row in api.get(f"{API}/admin/models", headers=VIEWER).json():  # registry records
+            assert row["version"]
+            assert row["data_provenance"] == "synthetic"
+            assert row["data_gate_status"]
         from app.api import analyses as analyses_api
 
         monkeypatch.setattr(analyses_api, "MAX_STREAM_SECONDS", 2.0)  # the what-if stays pending
@@ -395,18 +417,58 @@ def test_consent_log_and_export_are_the_students_own(api: TestClient) -> None:
     assert api.get(f"{API}/me/export", headers=VIEWER).status_code == 403
 
 
-def test_viewer_cannot_call_post_routes(api: TestClient) -> None:
+WRITES = ("post", "put", "patch", "delete")
+ADMIN_AREAS = ("/api/v1/admin", "/api/v1/postings", "/api/v1/companies")
+PUBLIC = {"/healthz", "/readyz"}
+
+
+def admin_writes(api: TestClient) -> list[tuple[str, str]]:
+    """Every write operation an admin role could reach: /admin/*, postings and companies."""
     spec = api.app.openapi()  # type: ignore[attr-defined]
-    admin_posts = [
-        path
+    return [
+        (method, path)
         for path, ops in spec["paths"].items()
-        if "post" in ops and path.startswith("/api/v1/admin")
+        for method in ops
+        if method in WRITES and path.startswith(ADMIN_AREAS)
     ]
-    assert len(admin_posts) >= 8
-    for path in [*admin_posts, "/api/v1/postings", "/api/v1/companies"]:
-        url = re.sub(r"\{[a-z_]+\}", str(uuid.uuid4()), path)
-        response = api.post(url, json={}, headers={**VIEWER, "X-Purpose": "FIXTURE"})
-        assert response.status_code == 403, (path, response.status_code)
+
+
+def fill(path: str) -> str:
+    return re.sub(r"\{[a-z_]+\}", str(uuid.uuid4()), path)
+
+
+def test_viewer_is_read_only_and_editor_may_write(api: TestClient) -> None:
+    writes = admin_writes(api)
+    assert len(writes) >= 15
+    for method, path in writes:
+        for role, allowed in ((VIEWER, False), (EDITOR, True)):
+            response = api.request(
+                method.upper(), fill(path), json={}, headers={**role, "X-Purpose": "FIXTURE"}
+            )
+            if allowed:  # refused for the body or a missing record, never for the role
+                assert response.status_code not in (401, 403), (method, path, response.text)
+            else:
+                assert response.status_code == 403, (method, path, response.status_code)
+    assert api.get(f"{API}/admin/overview", headers=VIEWER).status_code == 200  # reads stay open
+
+
+def test_every_route_needs_a_signed_in_role(api: TestClient) -> None:
+    """Contract sweep over the exported spec (schemathesis is not installed): without an
+    identity every operation answers 401 as RFC 9457 problem+json with a request id."""
+    anonymous = TestClient(api.app)  # type: ignore[arg-type]
+    spec = api.app.openapi()  # type: ignore[attr-defined]
+    checked = 0
+    for path, ops in spec["paths"].items():
+        if path in PUBLIC:
+            continue
+        for method in ops:
+            response = anonymous.request(method.upper(), fill(path), json={})
+            assert response.status_code == 401, (method, path, response.status_code)
+            assert response.headers["content-type"].startswith("application/problem+json")
+            assert {"type", "title", "status"} <= set(response.json()), (method, path)
+            assert response.headers.get("X-Request-Id")
+            checked += 1
+    assert checked >= 80
 
 
 def test_promotion_needs_the_checklist_and_a_second_approver(
@@ -415,13 +477,29 @@ def test_promotion_needs_the_checklist_and_a_second_approver(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.db.models import ModelRecord
+    from sqlalchemy import delete
+
+    from app.db.models import ModelApproval, ModelRecord
     from app.db.session import get_sessionmaker
     from ml.placement_study import serve as study_serve
     from ml.role_study import representations as rs
 
     try:
         record, _, _, _ = promote_serving_cell(api, ml, tmp_path, monkeypatch)
+        url = f"{API}/admin/models/{record['id']}"
+        with get_sessionmaker()() as session:
+            row = session.get(ModelRecord, uuid.UUID(record["id"]))
+            assert row is not None
+            row.status = "candidate"
+            session.execute(delete(ModelApproval).where(ModelApproval.model_id == row.id))
+            session.commit()
+        # An editor's own approval is not a second approver.
+        assert api.post(f"{url}/approve", headers=EDITOR).status_code == 200
+        alone = api.post(f"{url}/promote", headers=EDITOR)
+        assert alone.status_code == 409
+        assert "second admin editor" in alone.json()["detail"]
+        assert api.post(f"{url}/promote", headers=VIEWER).status_code == 403
+        assert api.post(f"{url}/promote", headers=EDITOR2).status_code == 200  # the other one
         with get_sessionmaker()() as session:
             row = session.get(ModelRecord, uuid.UUID(record["id"]))
             assert row is not None

@@ -15,8 +15,9 @@ stack plus Recharts 3.10.1 for charts. Every call goes through the generated cli
 | Companies, postings, thresholds, skill weights | – | create, edit, archive |
 | Shortlist overrides (a reason is required) | – | records |
 | Model approve and promote, study run | – | yes |
-| Real-data check run, feedback import | – | yes |
-| Masked résumé text, profile items, feedback sample comments | not shown | shown |
+| Real-data check run, feedback import, feedback aspect configuration | – | yes |
+| Masked résumé text, profile items | not shown | shown |
+| Feedback text | not shown | not shown (counts only, for every role, since 2026-11-02) |
 
 The API enforces this (`require_admin`, `require_admin_editor`). The interface only hides
 controls a role cannot use (`frontend/src/admin/roles.ts`). Students get 403 on every admin
@@ -24,20 +25,32 @@ route. `tests/test_admin_roles.py` checks every route in the OpenAPI document fo
 
 ## Screens
 
-> **Navigation change approved 2026-11-02 (not built yet).** The screens below will be regrouped
-> into five main tabs, reusing every component listed here. See
-> [architecture.md, Navigation](architecture.md#navigation-approved-2026-11-02-proposed-not-built).
+Five main tabs (approved 2026-11-02, built 2026-11-03; [architecture.md, Navigation](architecture.md#navigation-approved-2026-11-02-built)),
+each with subtabs: **Dashboard** (`/admin/dashboard/overview`, `/admin/dashboard/health`),
+**Companies & Job Postings** (`/admin/companies`), **Applicants** (`/admin/applicants/list`,
+`/admin/applicants/shortlist`), **Model Analytics** (`/admin/analytics/models`, `real-data`,
+`feedback`, `labels`) and **Audit & Privacy** (`/admin/audit/governance`, `access-log`). The old
+routes in the table below redirect to their new place.
 
+* **Applicants › Applications** (`frontend/src/admin/screens/Applicants.tsx`): one posting's
+  student applications, filters All, Qualified (≥ 25), Below threshold, Pending and Analysis
+  failed with their counts; per row the similarity score out of 100, the qualification, the
+  outlook (a probability only when the gate passed, with its interval and SIMULATION badge;
+  else the indicative readiness score) and the number of analyses; CSV export after a stated
+  purpose. `GET /admin/postings/{posting_id}/applicants`.
+* **Companies & Job Postings:** the similarity threshold is shown read-only ("25 out of 100
+  (fixed)") and never sent; Publish / Unpublish buttons call `POST /postings/{id}/publish` and
+  `/unpublish`.
+* **System health** is `Operations.tsx` without the audit-log search, which is its own subtab
+  under Audit & Privacy.
 
-| Route | Screen | API |
-| --- | --- | --- |
 | `/admin/overview` | Students, résumés uploaded and parsed, parse-failure rate, analyses, share below each posting's threshold, outlook counts by label, match histograms. Filters: batch (graduation year as stated on the résumé) and company | `GET /admin/overview?batch=&company_id=` |
-| `/admin/companies` | Companies (create, edit, archive); postings (title, description, role family, similarity threshold, closing date, visible on or off, status). After each save, the extracted skills: keep, mandatory or preferred, weight, saved as a new version. Version history. A banner says thresholds and weights are unvalidated until the similarity validation has run, and links to its result | `GET/POST/PUT /companies`, `GET/POST/PUT/DELETE /postings`, `POST /postings/{id}/extract-skills`, `GET /postings/{id}/versions`, `GET /admin/similarity-validation` |
+| `/admin/companies` | Companies (create, edit, archive); postings (title, description, role family, the fixed similarity threshold shown read-only, closing date, visible on or off, publish and unpublish, status). After each save, the extracted skills: keep, mandatory or preferred, weight, saved as a new version. Version history. A banner says the threshold and weights are unvalidated until the similarity validation has run, and links to its result | `GET/POST/PUT /companies`, `GET/POST/PUT/DELETE /postings`, `POST /postings/{id}/extract-skills`, `GET /postings/{id}/versions`, `GET /admin/similarity-validation` |
 | `/admin/shortlist` | Applicants (since step 5, students who applied; the applicant API is `/admin/postings/{posting_id}/applicants`, see [workflow.md](workflow.md#governance-and-conventions)) ranked by match and then outlook, with the breakdown, a reason built from the stored match, the outlook with its interval and its precision and recall at the threshold, the CSV export, and the override log | `GET /admin/shortlist`, `GET/POST /admin/shortlist/overrides` |
 | `/admin/students/:id` | Asks for a purpose first (`X-Purpose`, audited). Only students who applied (a `student_applications` row) open; others answer 404. Then the profile (academics "as stated on the résumé"), résumés, matches, outlooks, explanations and the record's audit trail | `GET /admin/students/{id}` |
 | `/admin/models` | The 16 panels below | `/admin/placement-study*`, `/admin/models/candidates`, approve, promote, study run |
 | `/admin/real-data` | "Run the model on the college dataset" (asks for a purpose). Then counts, vocabulary coverage against the training reference, the score histogram, the number flagged and the rank of each résumé labelled placed. Also the college import report | `POST /admin/real-data-check/run`, `GET /admin/real-data-check`, `GET /admin/college-check` |
-| `/admin/feedback` | Aspect-by-sentiment heat map per company or drive, counts, the method and confidence note, sample comments (editors), import form; "no feedback imported" when empty | `GET /admin/feedback/analytics`, `POST /admin/feedback/import` |
+| `/admin/feedback` | Aspect-by-sentiment heat map per company or drive, counts, the method and confidence note, import form (drive_or_company must name a stored company; unknown names are dropped and counted); "no feedback imported" when empty. Counts only: no comment text for any role (2026-11-02). Aspect configuration is API-only for now (`GET`/`PUT /admin/feedback/aspects`, [feedback.md](feedback.md)); no screen control | `GET /admin/feedback/analytics`, `POST /admin/feedback/import` |
 | `/admin/governance` | Consent, deletion requests, retention (no job is configured yet: shown as such), annotation progress | `GET /admin/governance` |
 | `/admin/operations` | Jobs by type and status, failed jobs, job run and wait times, parser failures by code, weekly drift indicators, audit-log search | `GET /admin/operations`, `GET /admin/jobs/dead-letter`, `GET /admin/audit-log` |
 | `/admin/annotate` | The existing annotation, rating, agreement and role-study screens | `/admin/annotations*`, `/admin/experiments` |

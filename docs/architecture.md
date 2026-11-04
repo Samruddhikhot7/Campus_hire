@@ -45,12 +45,12 @@ starts only after the owner approves the implementation plan.
 | --- | --- | --- | --- | --- |
 | Similarity score | How well one résumé version matches one posting version: the combined score of skill coverage, TF-IDF cosine and BERT cosine ([similarity.md](similarity.md)) | Stored 0 to 1; shown as floor(100 × score) out of 100 | `similarity_results.score`, analysis stage S2 | A probability of anything. Older docs call it "match" or "match score" |
 | Similarity threshold | The fixed cut-off on the similarity score that decides whether the placement workflow runs | 25 out of 100 (0.25) for every posting | A project-owner policy constant, not validated against fit ratings | The model's decision threshold (rule 9) and the data gate |
-| Placement probability | The serving model's calibrated probability of being placed, with interval, band and the likely / not-yet-likely call at the validation-chosen threshold | 0 to 1 | Serving cell `tfidf_bert__random_forest`, only when the data gate allows | The similarity score |
+| Placement probability | The serving model's calibrated probability of being placed, with interval, band and the call at the validation-chosen threshold (shown to students as "at or above / below the model's decision threshold", 2026-11-04) | 0 to 1 | Serving cell `tfidf_bert__random_forest`, only when the data gate allows | The similarity score |
 | Readiness score | Indicative score from hard eligibility rules plus skill coverage with fixed published weights, labelled "indicative, not a prediction" | 0 to 1 | `ml/placement/readiness.py` | A prediction. It is not learned from outcomes |
 | Data gate | The label-volume check (≥150 positives, ≥30 in the hold-out, ≥10 per predictor) that decides whether probabilities may be served at all | passed, passed (synthetic: not evidence for real students), failed | `ml/placement/gate.py`, `data_gate_status` on every ML response | The similarity threshold. The gate is about the model's training data; the threshold is about one student's résumé |
 | Placement outlook | Whichever of placement probability or readiness score was served | | Analysis stage S4 | |
-| Model decision threshold | The probability cut-off for the likely / not-yet-likely call, chosen on validation data by maximising F1 | 0 to 1 | Placement study, stored with the model | The similarity threshold |
-| Student application | A student applying in the app to a published posting | status, never an outcome | *Proposed, not built*: table `student_applications` | Placement outcome record |
+| Model decision threshold | The probability cut-off for the binary call, chosen on validation data by maximising F1 | 0 to 1 | Placement study, stored with the model | The similarity threshold |
+| Student application | A student applying in the app to a published posting | status, never an outcome | Table `student_applications` (built, migration 0012) | Placement outcome record |
 | Matched skill | A posting skill the student confirmed, with project, internship or certification evidence (Method 1 evidence 1 or 2) | | Derived from Method 1 | |
 | Weakly evidenced skill | A posting skill the student confirmed that appears only in the skills list (evidence 0) | | Derived from Method 1 | Missing skill |
 | Missing skill | A posting skill the student has not confirmed | | Derived from Method 1 | Weakly evidenced skill |
@@ -73,7 +73,7 @@ evaluation → placement outlook or recommendations.
    analysis.
 2. **Companies and postings.** Only published postings are listed, with the job description,
    mandatory and preferred skills and closing date.
-3. **Apply.** *Built (step 4); screen in step 6.* Creates one student application for (student, posting)
+3. **Apply.** *Built (step 4); screen built (step 6): Companies → Apply.* Creates one student application for (student, posting)
    and starts an analysis of the student's latest confirmed résumé against the posting's
    current version. Applying needs active consent, including the purpose of sharing the
    résumé with the placement office.
@@ -97,7 +97,7 @@ evaluation → placement outlook or recommendations.
    is promoted and the gate allows (synthetic: banner and `scope_note`), otherwise the
    readiness score. S5 SHAP section explanation when available. S6 recommendations
    (Method 1, and Method 2 what-if only when a probability was served).
-8. **Application history.** *API built (step 4); screen in step 6.* Every application with its posting,
+8. **Application history.** *Built (steps 4 and 6): My Applications.* Every application with its posting,
    date, status, latest similarity score, passed or not, and the outlook if any, linked to
    every analysis behind it.
 
@@ -105,11 +105,13 @@ Skill categories on screen (A3), from Method 1's evidence levels (the gap and pr
 are unchanged): **matched** = a confirmed posting skill with evidence 1 (project) or 2
 (internship or certification); **weakly evidenced** = a confirmed posting skill with evidence 0
 (skills list only); **missing** = a posting skill the student has not confirmed. Method 1
-gains an `evidence_category` field per skill; its FOCUS and IMPROVE lists and ranking stay as
-they are. The evidence sources stay the three Method 1 already reads (projects, internships,
+gains an `evidence_category` field per skill; its ranking stays as it is. **Superseded
+2026-11-02 (owner decision, final):** the lists map missing → FOCUS, listed only (weak) and
+project only → IMPROVE, internship or certification → neither (`recommend-4`,
+[recommend.md](recommend.md#method-1-posting-based-mlrecommendplanpy-version-recommend-4)). The evidence sources stay the three Method 1 already reads (projects, internships,
 certifications). **Built (step 3):** the categories, the below-threshold `reasons` and the
 `job_suggestions` are in the API ([recommend.md](recommend.md#response),
-[workflow.md](workflow.md#the-analysis-bundle-post-analyses)); the screens use them in step 6.
+[workflow.md](workflow.md#the-analysis-bundle-post-analyses)); **built (step 6)** on the student screens (application detail and Skill Development).
 
 ### Admin workflow
 
@@ -120,12 +122,12 @@ qualified applicants → review résumés.
 * **Companies and postings.** As built (`/companies`, `/postings`, extract skills, versions).
   The per-posting similarity-threshold field is removed from the form; the threshold is shown
   read-only as "fixed at 25 (project policy, not validated)".
-* **Publish and unpublish.** *Built (step 4); controls in step 7.* Publish sets
+* **Publish and unpublish.** *Built (step 4); Publish / Unpublish buttons in the posting editor (step 7).* Publish sets
   `visible_to_students = true` on an open posting (archived or closed: 409); unpublish sets it
   false. Both change the current version in place. A new posting starts unpublished, and an
   edit without the field keeps the current state. Unpublishing stops new applications and
   keeps existing ones.
-* **Applicants.** *API built (step 5); screen in step 7.* Per posting, filters: all,
+* **Applicants.** *Built (step 5); screen Applicants › Applications (step 7).* Per posting, filters: all,
   qualified (latest raw score ≥ 0.25), below threshold, pending and analysis failed, ranked by
   similarity. Each row has the similarity breakdown, the outlook with its
   precision and recall at the threshold (rule 9) and the explanation when one exists. The
@@ -145,7 +147,7 @@ qualified applicants → review résumés.
 * **Authentication (A5).** Built and tested with the development sign-in. It is refused when
   `APP_ENV=production` (settings validation). Production needs M9 first.
 
-### API changes (proposed, not built)
+### API changes (built, steps 2 to 5)
 
 | Change | Endpoint | Notes |
 | --- | --- | --- |
@@ -187,7 +189,7 @@ qualified applicants → review résumés.
   the policy version moves to `draft-2` (a setting, no schema change), so students consent
   again.
 
-### Navigation (approved 2026-11-02; *proposed, not built*)
+### Navigation (approved 2026-11-02; built)
 
 Exactly five main tabs on each dashboard. Everything else is a subtab, a filter, a detail view
 or a header link. No functionality is removed; every existing screen component is reused.
@@ -227,6 +229,16 @@ My Resume.
 * Every role restriction stays: viewers still see every tab but no editor control and no
   personal text, and the API still enforces it.
 * The error-analysis links in Model Analytics keep opening the purpose-gated drill-down.
+
+**As built (2026-11-03).** Student: `frontend/src/student/StudentApp.tsx` (`NAV`, five
+entries; "Privacy & consent" is a header link). Admin: `frontend/src/admin/roles.ts`
+(`SCREENS`, five entries, and `SUBTABS`) and `frontend/src/App.tsx` (`Section`). Admin routes are
+`/admin/dashboard/{overview,health}`, `/admin/companies`, `/admin/applicants/{list,shortlist}`,
+`/admin/analytics/{models,real-data,feedback,labels}` and `/admin/audit/{governance,access-log}`;
+the drill-down stays at `/admin/students/:id`. Student routes are `/`, `/resume`, `/companies`,
+`/applications`, `/applications/:id`, `/applications/:id/analyses/:analysisId`, `/skills` and
+`/privacy`. Unit tests (`frontend/tests/unit`) assert exactly five tabs on each side and the
+redirects; the Playwright journeys (`make acceptance`) assert them on the running stack.
 
 **Old to new routes.** The old routes (`/plan`, `/history`, `/analysis/:id`, `/privacy`,
 `/admin/overview`, `/admin/shortlist`, `/admin/students/:id`, `/admin/models`,
@@ -481,7 +493,7 @@ Placement prediction is an application-level, calibrated model that reports unce
 
 **As built and as updated 2026-11-02.** The served model is the placement study's
 `tfidf_bert__random_forest` cell (CLAUDE.md rule 10), trained on the SIMULATED UBS data, with
-a likely / not-yet-likely call at the validation-chosen threshold (rule 9) and a `scope_note`
+the binary call at the validation-chosen threshold (rule 9) and a `scope_note`
 for other companies ([placement.md](placement.md), [placement_study.md](placement_study.md)). The
 logistic regression, Random Forest and XGBoost models on structured features below remain the
 design for real outcome data; none is registered or promoted. Any outlook is served only when
@@ -556,6 +568,13 @@ weakly evidenced skills, and template-based job-specific suggestions (see "Requi
 2026-11-02"). The what-if (item 6, Method 2) needs a served probability, so it never runs below
 the threshold.
 
+**Status 2026-11-02: no curated catalogue is active.**
+
+* The only prerequisite and resource files are unreviewed drafts, kept inactive.
+* A catalogue loads only with a verification manifest bound to the file's hash.
+* So items 4 and 5 currently fall back to priority order and "no curated resource yet".
+* Details: [recommend.md](recommend.md#curated-catalogues).
+
 ## Student dashboard design
 
 The student dashboard has eight screens and one rule: every number shows what it is based on and how uncertain it is. Students never see a rejection; they see a match, the reasons, and what to do next.
@@ -565,11 +584,11 @@ The student dashboard has eight screens and one rule: every number shows what it
 | Sign-in and consent | Lawful start | Plain-language purposes, policy version, a withdraw option, kept in the consent log |
 | Home | Orientation | Résumé status, latest match, readiness band, next three actions |
 | Résumé upload and review | Build a correct profile | Drag-and-drop upload, parsing progress, parsed education, skills, projects and internships with confidence flags the student can edit and confirm. Academic marks come from college records and are read-only |
-| Companies | Choose where to apply | Published postings with the job description and skills; **Apply** (*proposed, not built*, 2026-11-02) |
+| Companies | Choose where to apply | Published postings with the job description and skills; **Apply** (built, 2026-11-03) |
 | Job match | Understand fit | Choose a posting; overall match 0 to 100 with three sub-scores (skills, wording, meaning); matched and missing skills; section-level highlights. Updated 2026-11-02: reached by applying; shows the fixed threshold of 25 and passed or not; below it, the reasons, weakly evidenced skills, the skill plan and job-specific suggestions, with "update résumé and analyse again" |
 | Placement readiness | Understand the outlook | After the data gate: a band with an interval. Before it: the indicative readiness score. A "Why" panel with the SHAP waterfall and plain sentences, a link to the model card, and the statement that it is not a guarantee |
 | Skill plan | Act | Prioritised gaps, an ordered learning path with curated resources, tick-off, and alternative role families |
-| History | See progress | Timeline of résumé versions with match and readiness side by side. Updated 2026-11-02: plus the application history (*proposed, not built*) |
+| History | See progress | Timeline of résumé versions with match and readiness side by side. Updated 2026-11-02: the résumé versions moved to My Resume and the application history is My Applications (built 2026-11-03) |
 | Privacy | Control | Download my data, delete a résumé or the account, view the consent log |
 
 **Design rules**
@@ -589,12 +608,12 @@ The admin dashboard has nine screens for the placement office and the project te
 | Screen | Purpose | Content |
 | --- | --- | --- |
 | Cohort overview | Monitor | Registered students, résumés parsed, parse-failure rate, match distribution by role family, readiness-band counts, filters for batch and branch |
-| Postings | Manage jobs | Create or edit a job description, review extracted skills, mark mandatory or preferred, set weights and the screening threshold, version history. Updated 2026-11-02: no threshold field (fixed at 25, shown read-only); publish and unpublish actions (*proposed, not built*) |
-| Shortlist | Support selection | Students ranked for a posting, eligibility filter, per-student reasons, CSV export, and a log of every manual override with its reason. Updated 2026-11-02: becomes the applicants view (*proposed, not built*): all applicants, qualified applicants (≥ 25) and below-threshold applicants shown separately, each with the similarity breakdown, outlook and explanation; résumé review with a stated purpose |
+| Postings | Manage jobs | Create or edit a job description, review extracted skills, mark mandatory or preferred, set weights and the screening threshold, version history. Updated 2026-11-02: no threshold field (fixed at 25, shown read-only); publish and unpublish actions (built) |
+| Shortlist | Support selection | Students ranked for a posting, eligibility filter, per-student reasons, CSV export, and a log of every manual override with its reason. Updated 2026-11-02: becomes the applicants view (built 2026-11-03: Applicants › Applications, with the ranked shortlist and override log as a subtab): all applicants, qualified applicants (≥ 25) and below-threshold applicants shown separately, each with the similarity breakdown, outlook and explanation; résumé review with a stated purpose |
 | Student drill-down | Review one case | Profile, résumé, match, prediction, explanation and audit trail |
 | Models and experiments | Govern models | Registry, the 12-combination results with intervals, data fingerprints, model cards, promote and retire actions |
 | Fairness audit | Check equity | Metrics by group with group size and interval, before and after mitigation, alerts when a pre-agreed limit is crossed; groups below the minimum size are suppressed |
-| Feedback analytics | Learn from drives | Aspect-by-sentiment heat map per drive, consented sample comments, model confidence |
+| Feedback analytics | Learn from drives | Aspect-by-sentiment heat map per drive, consented sample comments, model confidence. **Superseded 2026-11-02:** counts only, no comment text for any role; admin-configured aspects ([feedback.md](feedback.md)) |
 | Data governance | Stay compliant | Consent status, deletion requests, retention jobs, annotation progress and rater agreement |
 | Operations | Keep it running | Job queue, parser failures, latency, drift monitors, audit-log search |
 
@@ -630,7 +649,7 @@ A versioned REST API under `/api/v1`, built with FastAPI. Anything slow (parsing
 | Admin | `GET/POST /admin/models`, `POST /admin/models/{id}/promote`, `GET /admin/experiments` | Registry, promotion, 12-combination results | Admin editor |
 | Admin | `GET /admin/placement-study`, `GET /admin/college-check` | Placement-study arms (SIMULATION), real college dataset check | Admin |
 | Admin | `GET /admin/fairness` | Metrics by group with sizes and intervals | Admin |
-| Admin | `POST /admin/feedback/import`, `GET /admin/feedback/analytics` | Feedback ingestion and aspect sentiment | Admin |
+| Admin | `POST /admin/feedback/import`, `GET /admin/feedback/analytics`, `GET/PUT /admin/feedback/aspects` | Feedback ingestion, aspect-sentiment counts, aspect configuration (import and PUT: admin editor, audited) | Admin |
 | Admin | `POST /admin/annotations`, `GET /admin/governance`, `GET /admin/audit-log` | Labels, consents, audit trail | Admin |
 | System | `GET /healthz`, `GET /readyz`, `GET /openapi.json` | Health checks and the machine-readable contract | Public |
 

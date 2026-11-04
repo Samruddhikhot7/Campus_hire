@@ -1,5 +1,5 @@
-// The student dashboard: sign-in, consent, then eight screens (docs/architecture.md, Student
-// dashboard design). A student sees only their own data: every call carries their own identity
+// The student dashboard: sign-in, consent, then exactly five main tabs (docs/architecture.md,
+// "Navigation"); Privacy & consent is a header link, detail views are not tabs. A student sees only their own data: every call carries their own identity
 // and the API returns only their rows.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
@@ -9,9 +9,9 @@ import { ApiError } from "../api";
 import { resetSimulation } from "./provenance";
 import { useMe } from "./queries";
 import AnalysisScreen from "./screens/Analysis";
+import { ApplicationScreen, Applications } from "./screens/Applications";
 import Companies from "./screens/Companies";
 import Consent from "./screens/Consent";
-import History from "./screens/History";
 import Home from "./screens/Home";
 import Plan from "./screens/Plan";
 import Privacy from "./screens/Privacy";
@@ -20,13 +20,12 @@ import SignIn from "./screens/SignIn";
 import { refresh, signedIn, signOut, subscribe } from "./session";
 import { ErrorState, Loading, SimulationBanner } from "./ui";
 
-const NAV = [
-  ["/", "Home"],
-  ["/companies", "Companies and jobs"],
-  ["/resume", "Résumé"],
-  ["/plan", "Skills plan"],
-  ["/history", "History"],
-  ["/privacy", "Privacy"],
+export const NAV = [
+  ["/", "Dashboard"],
+  ["/resume", "My Resume"],
+  ["/companies", "Companies"],
+  ["/applications", "My Applications"],
+  ["/skills", "Skill Development"],
 ] as const;
 
 export function makeQueryClient(): QueryClient {
@@ -64,8 +63,11 @@ export function Layout({ children, nav = true }: { children: ReactNode; nav?: bo
                   ))}
                 </ul>
               </nav>
+              <NavLink to="/privacy" className="ml-auto text-sm text-blue-800 underline">
+                Privacy &amp; consent
+              </NavLink>
               <button
-                className="btn-secondary ml-auto"
+                className="btn-secondary"
                 onClick={() => {
                   resetSimulation();
                   void signOut();
@@ -122,9 +124,13 @@ function Session() {
           <Route path="/consent" element={<Consent />} />
           <Route path="/companies" element={<Companies />} />
           <Route path="/resume" element={<ResumeScreen />} />
+          <Route path="/applications" element={<Applications />} />
+          <Route path="/applications/:applicationId" element={<ApplicationScreen />} />
+          <Route path="/applications/:applicationId/analyses/:analysisId" element={<AnalysisScreen />} />
           <Route path="/analysis/:analysisId" element={<AnalysisScreen />} />
-          <Route path="/plan" element={<Plan />} />
-          <Route path="/history" element={<History />} />
+          <Route path="/skills" element={<Plan />} />
+          <Route path="/plan" element={<Navigate to="/skills" replace />} />
+          <Route path="/history" element={<Navigate to="/applications" replace />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

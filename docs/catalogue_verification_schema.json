@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:campus:schema:catalogue-verification:1",
+  "title": "Verification manifest for a recommendation catalogue load",
+  "description": "Required by make recommend-catalogues-import (app/services/catalogues.py) for every prerequisites or resources file. It is an explicit, named attestation bound to the exact bytes of one file: change one byte and a new manifest is needed. It is stored with the load in catalogue_imports.content. The software checks its form, the hash and that the verifier and source are not an AI system, a draft or unreviewed; it cannot prove that a person checked every row. The Claude-written drafts in data/taxonomy/ are refused by fingerprint whatever manifest comes with them.",
+  "type": "object",
+  "required": ["catalogue", "file_sha256", "verified_by", "verified_on", "source", "statement"],
+  "additionalProperties": false,
+  "properties": {
+    "catalogue": {"enum": ["prerequisites", "resources"]},
+    "file_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$", "description": "sha256sum of the exact file loaded"},
+    "verified_by": {"type": "string", "minLength": 1, "description": "the faculty member or placement-office person who checked every row, with their role; never an AI system"},
+    "verified_on": {"type": "string", "format": "date", "description": "YYYY-MM-DD, not in the future"},
+    "source": {"type": "string", "minLength": 1, "description": "where the rows came from (for example a syllabus or the department's course list); never generated or draft data"},
+    "statement": {"type": "string", "minLength": 1, "description": "what was checked, for example: every link opened, every prerequisite edge agreed with the syllabus"}
+  }
+}

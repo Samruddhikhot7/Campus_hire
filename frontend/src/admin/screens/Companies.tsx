@@ -9,7 +9,7 @@ import type { Identity } from "../../api";
 import type { ExtractSkillsOut, PostingOut, PostingSkillIn, PostingSummary, SkillProposal } from "../../api/schema";
 import { call } from "../client";
 import { can } from "../roles";
-import { DataTable, EmptyState, ErrorNote, fmt, Loading, Metric, Note, Panel, pct } from "../ui";
+import { DataTable, EmptyState, ErrorNote, fmt, Loading, Metric, Note, Panel } from "../ui";
 
 type Company = { id: string; name: string; sector: string | null; active: boolean };
 type Validation = {
@@ -24,19 +24,22 @@ type Validation = {
   metrics?: Record<string, { value: number | null; ci_low: number | null; ci_high: number | null }>;
 };
 
+// CLAUDE.md rule 11: the same for every posting, never sent by this form, never editable.
+const FIXED_THRESHOLD = "25 / 100 (fixed)";
+const THRESHOLD_SOURCE = "fixed policy (2026-11-02), not validated";
+
 type Draft = {
   company: string;
   title: string;
   description: string;
   role_family: string;
   status: "open" | "closed";
-  threshold: string; // percent, as typed
   visible: boolean;
   closing: string;
   skills: PostingSkillIn[];
 };
 
-const blank = (company = ""): Draft => ({ company, title: "", description: "", role_family: "", status: "open", threshold: "", visible: true, closing: "", skills: [] });
+const blank = (company = ""): Draft => ({ company, title: "", description: "", role_family: "", status: "open", visible: true, closing: "", skills: [] });
 
 const toDraft = (p: PostingOut): Draft => ({
   company: p.company,
@@ -44,7 +47,6 @@ const toDraft = (p: PostingOut): Draft => ({
   description: p.description,
   role_family: p.role_family ?? "",
   status: p.status === "closed" ? "closed" : "open",
-  threshold: p.match_threshold === null || p.match_threshold === undefined ? "" : String(Math.round(1000 * p.match_threshold) / 10),
   visible: p.visible_to_students ?? true,
   closing: p.valid_until ?? "",
   skills: p.skills.map(({ skill, requirement_type, weight }) => ({ skill, requirement_type, weight })),
@@ -56,7 +58,6 @@ const toBody = (d: Draft, eligibility: PostingOut["eligibility"] | undefined) =>
   description: d.description,
   role_family: d.role_family || null,
   status: d.status,
-  match_threshold: d.threshold === "" ? null : Number(d.threshold) / 100,
   visible_to_students: d.visible,
   valid_until: d.closing || null,
   skills: d.skills.filter((s) => s.skill.trim()),
@@ -262,12 +263,23 @@ function PostingEditor({ identity, posting, companies, initialCompany, onSaved }
       qc.invalidateQueries({ queryKey: ["postings"] });
     },
   });
+  // Publish / unpublish change the current version in place (audited); applications are kept.
+  const publish = useMutation({
+    mutationFn: (on: boolean) =>
+      call<PostingOut>(identity, on ? "publishPostingApiV1PostingsPostingIdPublishPost" : "unpublishPostingApiV1PostingsPostingIdUnpublishPost", { params: { posting_id: saved?.posting_id ?? "" } }),
+    onSuccess: (p, on) => {
+      setSaved(p);
+      setDraft((d) => ({ ...d, visible: p.visible_to_students ?? on }));
+      setNote(on ? "Published: students can see and apply to this posting." : "Unpublished: students no longer see it; existing applications are kept.");
+      qc.invalidateQueries({ queryKey: ["postings"] });
+    },
+  });
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setDraft({ ...draft, [k]: e.target.value });
   const setSkill = (i: number, patch: Partial<PostingSkillIn>) => setDraft({ ...draft, skills: draft.skills.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
 
   return (
     <Panel title={saved ? `${saved.company}: ${saved.title} (version ${saved.version})` : "New posting"}>
-      <ErrorNote error={save.error ?? archive.error} />
+      <ErrorNote error={save.error ?? archive.error ?? publish.error} />
       {note && <Note>{note}</Note>}
       <form
         aria-label="Posting"
@@ -303,10 +315,10 @@ function PostingEditor({ identity, posting, companies, initialCompany, onSaved }
               Role family
               <input className="input" value={draft.role_family} onChange={set("role_family")} />
             </label>
-            <label>
-              Similarity threshold (%)
-              <input type="number" min={0} max={100} step={1} className="input" value={draft.threshold} onChange={set("threshold")} />
-            </label>
+            <div>
+              Similarity threshold
+              <p aria-label="Similarity threshold" className="input bg-gray-100">25 out of 100 (fixed)</p>
+            </div>
             <label>
               Closing date
               <input type="date" className="input" value={draft.closing} onChange={set("closing")} />
@@ -323,7 +335,7 @@ function PostingEditor({ identity, posting, companies, initialCompany, onSaved }
             <input type="checkbox" checked={draft.visible} onChange={(e) => setDraft({ ...draft, visible: e.target.checked })} />
             Visible to students
           </label>
-          <p className="text-xs text-gray-700">An outlook is given only when a student's combined match is at or above the threshold. Empty: no outlook is given for this posting.</p>
+          <p className="text-xs text-gray-700">The similarity threshold is fixed at 25 out of 100 for every posting ({THRESHOLD_SOURCE}). A placement outlook is given only when a student's similarity score is at or above it; below it, the student gets skill recommendations instead.</p>
           <div>
             <p className="font-medium">Skills on this version</p>
             {draft.skills.length === 0 && <p className="text-xs text-gray-700">None yet: save the description to see the skills the system extracts.</p>}
@@ -365,6 +377,11 @@ function PostingEditor({ identity, posting, companies, initialCompany, onSaved }
               <button className="btn-primary" disabled={save.isPending}>
                 {saved ? "Save new version" : "Save posting"}
               </button>
+              {saved && saved.status === "open" && (
+                <button type="button" className="btn-secondary" disabled={publish.isPending} onClick={() => publish.mutate(!saved.visible_to_students)}>
+                  {saved.visible_to_students ? "Unpublish" : "Publish"}
+                </button>
+              )}
               {saved && saved.status !== "archived" && (
                 <button type="button" className="btn-danger" onClick={() => archive.mutate()}>
                   Archive posting
@@ -409,7 +426,7 @@ function PostingEditor({ identity, posting, companies, initialCompany, onSaved }
               rows={[...versions.data].reverse().map((v) => ({
                 v: v.version,
                 at: v.created_at ? new Date(v.created_at).toLocaleString() : "–",
-                t: v.match_threshold === null || v.match_threshold === undefined ? "not set" : pct(v.match_threshold, 0),
+                t: FIXED_THRESHOLD,
                 s: v.n_skills,
                 st: v.status,
                 vis: v.visible_to_students ? "yes" : "no",
@@ -484,7 +501,7 @@ export default function Companies({ identity }: { identity: Identity }) {
                       {p.company}: {p.title}
                     </button>
                     <span className="block text-xs text-gray-700">
-                      v{p.version} · {p.status} · threshold {p.match_threshold === null || p.match_threshold === undefined ? "not set" : pct(p.match_threshold, 0)} · {p.visible_to_students ? "visible" : "hidden"} to students · closes {p.valid_until ?? "–"} · {p.n_skills} skills
+                      v{p.version} · {p.status} · threshold {FIXED_THRESHOLD} · {p.visible_to_students ? "visible" : "hidden"} to students · closes {p.valid_until ?? "–"} · {p.n_skills} skills
                     </span>
                   </li>
                 ))}

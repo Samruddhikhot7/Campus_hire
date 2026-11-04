@@ -44,7 +44,7 @@ ml-service = [
     # Serving promoted placement models (ml/placement/serve.py); same build as training.
     "xgboost-cpu>=3.2.0,<3.5",
     # Explanations (ml/explain): section SHAP, LinearExplainer, TreeExplainer.
-    "shap~=0.54.1",
+    "shap>=0.51.0,<0.55",  # 0.52+ needs Python 3.12; the 3.11 images get 0.51
 ]
 # Offline model training (placement, role study). Not installed in the api or ml-service images.
 ml-train = [
@@ -55,7 +55,7 @@ ml-train = [
     "gensim~=4.4.0",
     "pyyaml~=6.0",
     # Explainer bundles (ml/explain/build.py).
-    "shap~=0.54.1",
+    "shap>=0.51.0,<0.55",  # 0.52+ needs Python 3.12; the 3.11 images get 0.51
 ]
 dev = [
     "ruff==0.17.3",

@@ -57,6 +57,33 @@ export function bundle(over: { provenance?: string; below?: boolean; predict?: P
   const provenance = over.provenance ?? "synthetic";
   const below = over.below ?? false;
   const p = over.predict === undefined ? prediction({ data_provenance: provenance, banner: provenance === "synthetic" ? FIXTURE_BANNER : undefined }) : over.predict;
+  // Below the fixed 0.25 the stored score is low and the gate keeps the reasons (skill_report.py).
+  const m = below ? { ...match, score: 0.249, coverage: 0.2, lexical: 0.25, semantic: 0.3 } : match;
+  const reasons = below
+    ? {
+        summary: "FIXTURE: Your similarity score is 24 out of 100 and the threshold is 25, so it is 1 point short.",
+        points_short: 1,
+        signals: [],
+        reasons: [{ code: "preferred_skills_not_found", text: "FIXTURE: 1 of this posting's 1 preferred skills were not found", skills: ["Docker"] }],
+        basis: "the stored similarity result fixture-match",
+      }
+    : null;
+  const recommend = plan(below ? "not_applicable" : provenance);
+  if (below) {
+    recommend.skill_categories = {
+      matched: [{ skill: "Python", requirement_type: "mandatory", weight: 1, evidence_level: 1, evidence: "FIXTURE project", counted_in_similarity: true }],
+      weak: [{ skill: "SQL", requirement_type: "mandatory", weight: 1, evidence_level: 0, evidence: "FIXTURE listed only", counted_in_similarity: true }],
+      missing: [{ skill: "Docker", requirement_type: "preferred", weight: 0.5, evidence_level: null, evidence: null, counted_in_similarity: false }],
+      counts: { matched: 1, weak: 1, missing: 1 },
+      definitions: { matched: "FIXTURE matched", weak: "FIXTURE weak", missing: "FIXTURE missing" },
+      source: "FIXTURE",
+    };
+    recommend.job_suggestions = {
+      items: [{ code: "add_evidence", skill: "SQL", requirement_type: "mandatory", category: "weak", text: "FIXTURE: Show SQL in a project description", basis: "FIXTURE", resource: null, resource_note: "no curated resource yet" }],
+      n: 1,
+      note: "FIXTURE suggestions note",
+    };
+  }
   return {
     analysis_id: "fixture-analysis",
     status: over.error ? "failed" : "ready",
@@ -74,11 +101,11 @@ export function bundle(over: { provenance?: string; below?: boolean; predict?: P
     scope_note: p?.scope_note ?? null,
     stages: {
       profile: { status: "ready", payload: { academics_source: "as stated on your résumé (unverified)" } },
-      match: { status: "ready", payload: match },
-      gate: { status: "ready", payload: { score: match.score, threshold: below ? 0.9 : 0.5, threshold_source: "posting", passed: !below, message: null } },
+      match: { status: "ready", payload: m },
+      gate: { status: "ready", payload: { score: m.score, score_100: Math.floor(100 * m.score), threshold: 0.25, threshold_source: "fixed policy (2026-11-02), not validated", threshold_policy: "fixed_0.25", passed: !below, message: null, reasons } },
       predict: below ? { status: "skipped_below_threshold" } : p ? { status: p.status, prediction_id: p.prediction_id, payload: p } : { status: "pending" },
       explain: below ? { status: "skipped_below_threshold" } : { status: "available", request: "/api/v1/analyses/fixture-analysis/explain" },
-      recommend: { status: below ? "below_threshold" : "ready", recommendation_id: "fixture-rec", payload: plan(below ? "not_applicable" : provenance) },
+      recommend: { status: below ? "below_threshold" : "ready", recommendation_id: "fixture-rec", payload: recommend },
     },
   };
 }

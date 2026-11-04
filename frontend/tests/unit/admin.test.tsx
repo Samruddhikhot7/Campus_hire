@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLayout, AdminRoutes, makeAdminQueryClient } from "../../src/App";
 import type { Identity } from "../../src/api";
-import { ACTIONS, can, SCREENS } from "../../src/admin/roles";
+import { ACTIONS, can, PAGES, SCREENS } from "../../src/admin/roles";
 import { confusionAt, heatmap, nearestSweepIndex, sortArms } from "../../src/admin/study/derive";
 import type { Study } from "../../src/admin/study/types";
 import { toCsv } from "../../src/admin/ui";
@@ -38,7 +38,7 @@ const CANDIDATE = [
     approvals: [],
   },
 ];
-const POSTING = { posting_id: "00000000-0000-0000-0000-0000000000a1", version: 1, company: "FIXTURE Corp", title: "FIXTURE role", role_family: null, drive_date: null, match_threshold: 0.5, visible_to_students: true, valid_until: null, status: "open", n_skills: 0 };
+const POSTING = { posting_id: "00000000-0000-0000-0000-0000000000a1", version: 1, company: "FIXTURE Corp", title: "FIXTURE role", role_family: null, drive_date: null, match_threshold: 0.25, visible_to_students: true, valid_until: null, status: "open", n_skills: 0 };
 
 type Reply = [RegExp, number, unknown];
 const STUDY_REPLIES: Reply[] = [
@@ -242,6 +242,29 @@ describe("empty states", () => {
     expect(await screen.findByText("no feedback imported")).toBeInTheDocument();
   });
 
+  it("feedback analytics shows counts only, and ignores a stray samples field", async () => {
+    const cells = { hr_round: { positive: 2, neutral: 0, negative: 1 }, overall: { positive: 0, neutral: 1, negative: 0 } };
+    const ready = {
+      status: "ready",
+      data_provenance: "real",
+      method: "feedback-lexicon-1",
+      method_note: "FIXTURE baseline note",
+      aspects: ["hr_round", "overall"],
+      sentiments: ["positive", "neutral", "negative"],
+      n_feedback: 3,
+      groups: [{ drive_or_company: "FIXTURE Corp", n_feedback: 3, cells }],
+      rows: [{ drive_or_company: "FIXTURE Corp", aspect: "hr_round", sentiment: "positive", count: 2 }],
+      model_confidence: { per_text: null, note: "FIXTURE confidence note" },
+      // An older API sent masked comments; the screen must never show them.
+      samples: { "FIXTURE Corp": [{ text_masked: "FIXTURE secret comment", aspects: [] }] },
+    };
+    mockApi([[/\/admin\/feedback\/analytics/, 200, ready], ...OTHER_REPLIES]);
+    renderAdmin("/admin/feedback", EDITOR);
+    expect(await screen.findByRole("table", { name: "Aspect by sentiment: FIXTURE Corp" })).toBeInTheDocument();
+    expect(screen.getByText(/Counts only: no comment text/)).toBeInTheDocument();
+    expect(document.body.textContent ?? "").not.toMatch(/FIXTURE secret comment|sample comments/i);
+  });
+
   it("the real-data check keeps its banner before any run", async () => {
     mockApi(OTHER_REPLIES);
     renderAdmin("/admin/real-data", VIEWER);
@@ -252,7 +275,7 @@ describe("empty states", () => {
 
 // ---------------------------------------------------------------------------- roles
 
-const WRITE = /^(new company|new posting|edit|archive|restore|save|promote|approve|run|import|override|record override|run again|run the model)/i;
+const WRITE = /^(new company|new posting|edit|archive|restore|save|publish|unpublish|promote|approve|run|import|override|record override|run again|run the model)/i;
 
 describe("role matrix", () => {
   it("gives admin_editor every action and admin_viewer none", () => {
@@ -263,10 +286,10 @@ describe("role matrix", () => {
     }
   });
 
-  for (const s of SCREENS.filter((x) => x.path !== "annotate")) {
-    it(`admin_viewer sees ${s.label} with no write, run or promote control`, async () => {
+  for (const page of PAGES.filter((x) => x !== "analytics/labels")) {
+    it(`admin_viewer sees ${page} with no write, run or promote control`, async () => {
       mockApi([...STUDY_REPLIES, ...OTHER_REPLIES]);
-      renderAdmin(`/admin/${s.path}`, VIEWER);
+      renderAdmin(`/admin/${page}`, VIEWER);
       await screen.findByRole("navigation", { name: "Admin" });
       await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument(), { timeout: 3000 });
       expect(screen.queryAllByRole("alert")).toEqual([]); // the screen loaded, not an error
@@ -300,6 +323,46 @@ describe("role matrix", () => {
     const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect((init.headers as Record<string, string>)["X-Purpose"]).toBe("FIXTURE purpose");
     expect(screen.getByText(/Academics \(as stated on the résumé\)/)).toBeInTheDocument();
+  });
+});
+
+describe("navigation", () => {
+  it("has exactly five main tabs", async () => {
+    mockApi([...STUDY_REPLIES, ...OTHER_REPLIES]);
+    renderAdmin("/admin", VIEWER);
+    const nav = await screen.findByRole("navigation", { name: "Admin" });
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Dashboard", "Companies & Job Postings", "Applicants", "Model Analytics", "Audit & Privacy"]);
+    expect(SCREENS).toHaveLength(5);
+  });
+
+  for (const [from, to, sub] of [
+    ["overview", "dashboard", "Cohort overview"],
+    ["operations", "dashboard", "System health"],
+    ["shortlist", "applicants", "Shortlist and overrides"],
+    ["real-data", "analytics", "Real-data check"],
+    ["feedback", "analytics", "Feedback analytics"],
+    ["governance", "audit", "Consent and retention"],
+  ] as const) {
+    it(`the old /admin/${from} opens ${sub} under ${to}`, async () => {
+      mockApi([...STUDY_REPLIES, ...OTHER_REPLIES]);
+      renderAdmin(`/admin/${from}`, VIEWER);
+      const main = await screen.findByRole("navigation", { name: "Admin" });
+      const tab = within(main)
+        .getAllByRole("link")
+        .find((a) => a.getAttribute("href") === `/admin/${to}`);
+      await waitFor(() => expect(tab).toHaveAttribute("aria-current", "page"));
+      await waitFor(() => expect(screen.getByRole("link", { name: sub })).toHaveAttribute("aria-current", "page"));
+    });
+  }
+
+  it("shows the similarity threshold as fixed and never sends one", async () => {
+    const fetchMock = mockApi([...OTHER_REPLIES, [/\/postings\/[0-9a-f-]+$/, 200, { ...POSTING, version_id: "v1", is_current: true, description: "FIXTURE", eligibility: {}, threshold_source: "fixed policy (2026-11-02), not validated", created_by: "e1", created_at: "2026-11-02T00:00:00Z", skills: [] }]]);
+    renderAdmin("/admin/companies", EDITOR);
+    fireEvent.click(await screen.findByRole("button", { name: "New posting" }));
+    expect(await screen.findByLabelText("Similarity threshold")).toHaveTextContent("25 out of 100 (fixed)");
+    expect(screen.queryByRole("spinbutton", { name: /threshold/i })).not.toBeInTheDocument();
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit | undefined][];
+    expect(calls.some(([, init]) => String(init?.body ?? "").includes("match_threshold"))).toBe(false);
   });
 });
 

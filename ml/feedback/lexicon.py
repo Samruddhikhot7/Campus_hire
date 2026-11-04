@@ -10,8 +10,13 @@ negations). For each clause:
              0 neutral.
 One feedback text gives one sentiment per aspect it mentions: the sign of the summed scores.
 
-Any other classifier (a pretrained zero-shot model, the fine-tuned BERT of finetune.py) plugs in
-behind AspectSentimentModel. None is used unless approved and configured.
+Admins may replace the aspects and their keywords (ml/feedback/aspects.py); the lexicon itself
+is only edited here. Limits: a hand-written lexicon misses sarcasm, domain words it does not
+list, negation further than the window and implicit aspects; its accuracy is unknown until
+make feedback-eval runs on faculty-labelled rows, and no claim of human-level accuracy is made.
+
+The fine-tuned BERT of finetune.py plugs in behind AspectSentimentModel. A zero-shot classifier
+is not approved and not included.
 """
 
 import json
@@ -120,6 +125,17 @@ def heatmap(
         cells = {a: dict.fromkeys(config["sentiments"], 0) for a in config["aspects"]}
         for analysed in groups[group]:
             for row in analysed:
-                cells[row["aspect"]][row["sentiment"]] += 1
+                if row["aspect"] in cells:  # an aspect no longer configured is not counted
+                    cells[row["aspect"]][row["sentiment"]] += 1
         out.append({"drive_or_company": group, "n_feedback": len(groups[group]), "cells": cells})
     return out
+
+
+def heatmap_rows(heat: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The heat map as flat rows: one per drive or company, aspect and sentiment, with its count."""
+    return [
+        {"drive_or_company": g["drive_or_company"], "aspect": a, "sentiment": s, "count": n}
+        for g in heat
+        for a, by_sentiment in g["cells"].items()
+        for s, n in by_sentiment.items()
+    ]

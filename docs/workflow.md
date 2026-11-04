@@ -6,7 +6,7 @@ How the seven steps of the app map to screens and endpoints. All paths are under
 | --- | --- | --- | --- |
 | 1. Add or update a company and its job description | Admin editor | Admin › Companies and postings | `POST /postings`, `PUT /postings/{id}` (new version), `POST /postings/{id}/extract-skills` |
 | 2. Upload or update a résumé (PDF only), confirm the profile | Student | Student › 1 and 2 | `POST /resumes`, `GET /jobs/{id}`, `GET`/`PATCH /resumes/{id}/profile` |
-| 2a. Apply to a published posting; the analysis runs | Student | (step 6 screens) | `POST /applications`, `GET /applications`, `GET /applications/{id}`, `POST /applications/{id}/reanalyse` |
+| 2a. Apply to a published posting; the analysis runs | Student | Companies → Apply; My Applications | `POST /applications`, `GET /applications`, `GET /applications/{id}`, `POST /applications/{id}/reanalyse` |
 | 3. Compare the résumé with the job description | Student | Student › 3 | `POST /matches`, `GET /matches/{id}` |
 | 4. Screen on the posting's threshold, then the outlook | Student | Student › 4 | `POST /predictions`, `GET /predictions/{id}` |
 | 5. Explain the outlook | Student | Student › 5 | `GET /predictions/{id}/explanation` |

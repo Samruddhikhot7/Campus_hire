@@ -44,6 +44,15 @@ export type AnnotationResume = {
   "mine": Record<string, unknown> | null;
 };
 
+export type ApplicationIn = {
+  "posting_id": string;
+};
+
+export type AspectsIn = {
+  "aspects": Record<string, Array<string>>;
+  "fallback_aspect": string;
+};
+
 export type Body_import_feedback_api_v1_admin_feedback_import_post = {
   "file": string;
 };
@@ -183,7 +192,7 @@ export type PostingIn = {
   "skills"?: Array<PostingSkillIn>;
   "eligibility"?: Eligibility;
   "match_threshold"?: number | null;
-  "visible_to_students"?: boolean;
+  "visible_to_students"?: boolean | null;
   "valid_until"?: string | null;
 };
 
@@ -198,7 +207,8 @@ export type PostingOut = {
   "role_family": string | null;
   "drive_date": string | null;
   "eligibility"?: Record<string, unknown>;
-  "match_threshold"?: number | null;
+  "match_threshold"?: number;
+  "threshold_source"?: string;
   "visible_to_students"?: boolean;
   "valid_until"?: string | null;
   "status": string;
@@ -227,7 +237,8 @@ export type PostingSummary = {
   "title": string;
   "role_family": string | null;
   "drive_date": string | null;
-  "match_threshold"?: number | null;
+  "match_threshold"?: number;
+  "threshold_source"?: string;
   "visible_to_students"?: boolean;
   "valid_until"?: string | null;
   "status": string;
@@ -245,7 +256,7 @@ export type PostingUpdate = {
   "skills"?: Array<PostingSkillIn>;
   "eligibility"?: Eligibility;
   "match_threshold"?: number | null;
-  "visible_to_students"?: boolean;
+  "visible_to_students"?: boolean | null;
   "valid_until"?: string | null;
   "base_version"?: number | null;
 };
@@ -407,6 +418,8 @@ export const operations = {
   listRunsApiV1AdminExperimentsGet: { method: "GET", path: "/api/v1/admin/experiments" } as const, // -> Array<ExperimentRunOut>
   getRunApiV1AdminExperimentsRunIdGet: { method: "GET", path: "/api/v1/admin/experiments/{run_id}" } as const, // -> ExperimentRunOut
   feedbackAnalyticsApiV1AdminFeedbackAnalyticsGet: { method: "GET", path: "/api/v1/admin/feedback/analytics" } as const, // -> Record<string, unknown>
+  getAspectsApiV1AdminFeedbackAspectsGet: { method: "GET", path: "/api/v1/admin/feedback/aspects" } as const, // -> Record<string, unknown>
+  putAspectsApiV1AdminFeedbackAspectsPut: { method: "PUT", path: "/api/v1/admin/feedback/aspects" } as const, // -> Record<string, unknown>
   importFeedbackApiV1AdminFeedbackImportPost: { method: "POST", path: "/api/v1/admin/feedback/import" } as const, // -> Record<string, unknown>
   governanceApiV1AdminGovernanceGet: { method: "GET", path: "/api/v1/admin/governance" } as const, // -> Record<string, unknown>
   deadLetterApiV1AdminJobsDeadLetterGet: { method: "GET", path: "/api/v1/admin/jobs/dead-letter" } as const, // -> Record<string, unknown>
@@ -424,6 +437,10 @@ export const operations = {
   placementStudyLearningCurvesApiV1AdminPlacementStudyLearningCurvesGet: { method: "GET", path: "/api/v1/admin/placement-study/learning-curves" } as const, // -> Record<string, unknown>
   placementStudyReportApiV1AdminPlacementStudyReportGet: { method: "GET", path: "/api/v1/admin/placement-study/report" } as const, // -> Record<string, unknown>
   placementStudyRunApiV1AdminPlacementStudyRunPost: { method: "POST", path: "/api/v1/admin/placement-study/run" } as const, // -> Record<string, unknown>
+  listApplicantsApiV1AdminPostingsPostingIdApplicantsGet: { method: "GET", path: "/api/v1/admin/postings/{posting_id}/applicants" } as const, // -> unknown
+  applicantDetailApiV1AdminPostingsPostingIdApplicantsApplicationIdGet: { method: "GET", path: "/api/v1/admin/postings/{posting_id}/applicants/{application_id}" } as const, // -> Record<string, unknown>
+  applicantResumeApiV1AdminPostingsPostingIdApplicantsApplicationIdResumeGet: { method: "GET", path: "/api/v1/admin/postings/{posting_id}/applicants/{application_id}/resume" } as const, // -> Record<string, unknown>
+  applicantResumeFileApiV1AdminPostingsPostingIdApplicantsApplicationIdResumeFileGet: { method: "GET", path: "/api/v1/admin/postings/{posting_id}/applicants/{application_id}/resume/file" } as const, // -> unknown
   getCheckApiV1AdminRealDataCheckGet: { method: "GET", path: "/api/v1/admin/real-data-check" } as const, // -> Record<string, unknown>
   getResumeApiV1AdminRealDataCheckResumesRecordRefGet: { method: "GET", path: "/api/v1/admin/real-data-check/resumes/{record_ref}" } as const, // -> Record<string, unknown>
   runCheckApiV1AdminRealDataCheckRunPost: { method: "POST", path: "/api/v1/admin/real-data-check/run" } as const, // -> Record<string, unknown>
@@ -438,6 +455,10 @@ export const operations = {
   getAnalysisApiV1AnalysesAnalysisIdGet: { method: "GET", path: "/api/v1/analyses/{analysis_id}" } as const, // -> Record<string, unknown>
   streamAnalysisApiV1AnalysesAnalysisIdEventsGet: { method: "GET", path: "/api/v1/analyses/{analysis_id}/events" } as const, // -> void
   explainAnalysisApiV1AnalysesAnalysisIdExplainPost: { method: "POST", path: "/api/v1/analyses/{analysis_id}/explain" } as const, // -> Record<string, unknown>
+  listApplicationsApiV1ApplicationsGet: { method: "GET", path: "/api/v1/applications" } as const, // -> Array<Record<string, unknown>>
+  applyApiV1ApplicationsPost: { method: "POST", path: "/api/v1/applications" } as const, // -> unknown
+  getApplicationApiV1ApplicationsApplicationIdGet: { method: "GET", path: "/api/v1/applications/{application_id}" } as const, // -> Record<string, unknown>
+  reanalyseApiV1ApplicationsApplicationIdReanalysePost: { method: "POST", path: "/api/v1/applications/{application_id}/reanalyse" } as const, // -> unknown
   listCompaniesApiV1CompaniesGet: { method: "GET", path: "/api/v1/companies" } as const, // -> Array<Record<string, unknown>>
   createCompanyApiV1CompaniesPost: { method: "POST", path: "/api/v1/companies" } as const, // -> Record<string, unknown>
   updateCompanyApiV1CompaniesCompanyIdPut: { method: "PUT", path: "/api/v1/companies/{company_id}" } as const, // -> Record<string, unknown>
@@ -456,6 +477,8 @@ export const operations = {
   getPostingApiV1PostingsPostingIdGet: { method: "GET", path: "/api/v1/postings/{posting_id}" } as const, // -> PostingOut
   updatePostingApiV1PostingsPostingIdPut: { method: "PUT", path: "/api/v1/postings/{posting_id}" } as const, // -> PostingOut
   extractSkillsApiV1PostingsPostingIdExtractSkillsPost: { method: "POST", path: "/api/v1/postings/{posting_id}/extract-skills" } as const, // -> ExtractSkillsOut
+  publishPostingApiV1PostingsPostingIdPublishPost: { method: "POST", path: "/api/v1/postings/{posting_id}/publish" } as const, // -> PostingOut
+  unpublishPostingApiV1PostingsPostingIdUnpublishPost: { method: "POST", path: "/api/v1/postings/{posting_id}/unpublish" } as const, // -> PostingOut
   listVersionsApiV1PostingsPostingIdVersionsGet: { method: "GET", path: "/api/v1/postings/{posting_id}/versions" } as const, // -> Array<PostingSummary>
   createPredictionApiV1PredictionsPost: { method: "POST", path: "/api/v1/predictions" } as const, // -> unknown
   getPredictionApiV1PredictionsPredictionIdGet: { method: "GET", path: "/api/v1/predictions/{prediction_id}" } as const, // -> Record<string, unknown>

@@ -103,7 +103,7 @@ export default function Student({ identity }: { identity: Identity }) {
     return (
       <Panel title={`Student ${studentId.slice(0, 12)}`}>
         <PurposeForm prompt="Why are you opening this student's record? Your purpose is written to the audit log with the view." action="Open the record" onSubmit={setPurpose} />
-        <Link className="text-sm underline" to={search.get("from") === "study" ? "/admin/models" : "/admin/shortlist"}>
+        <Link className="text-sm underline" to={search.get("from") === "study" ? "/admin/analytics/models" : "/admin/applicants"}>
           Back
         </Link>
       </Panel>
@@ -114,7 +114,7 @@ export default function Student({ identity }: { identity: Identity }) {
         <Note>
           This id is a record of the simulated study's test split, not a student of this deployment, so there is no profile, résumé or audit trail to show. Simulated records are read only by the study runner.
         </Note>
-        <Link className="text-sm underline" to="/admin/models">
+        <Link className="text-sm underline" to="/admin/analytics/models">
           Back to the models page
         </Link>
       </Panel>

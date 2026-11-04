@@ -4,7 +4,7 @@ TORCH_CPU_INDEX := https://download.pytorch.org/whl/cpu
 PYTHON  := $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,python3)
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down migrate test test-services test-services-down test-integration lint typecheck check parse-eval college-import placement-sim fixtures datasets-register placement-study-embed placement-study placement-study-select placement-study-latency placement-study-explain placement-study-register placement-study-lift recommend-catalogues-import recommend-eval feedback-eval placement-study-vocabulary real-dataset-register study-worker client web-test web-e2e
+.PHONY: help install up down migrate test test-services test-services-down test-integration lint typecheck check parse-eval college-import placement-sim fixtures datasets-register placement-study-embed placement-study placement-study-select placement-study-latency placement-study-explain placement-study-register placement-study-lift recommend-catalogues-import recommend-eval feedback-eval placement-study-vocabulary real-dataset-register study-worker client web-test web-e2e acceptance
 
 help:  ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -173,21 +173,28 @@ placement-study-register:  ## Import the serving cell's record into model_regist
 placement-study-lift:  ## SIMULATION: skill lift on the training split, stored in the serving cell's record
 	$(STUDY_ENV) $(PYTHON) -m ml.recommend.lift --provenance synthetic --config $(STUDY_CONFIG)
 
-PREREQUISITES ?= data/taxonomy/prerequisites.csv
-RESOURCES ?= data/taxonomy/resources.csv
-recommend-catalogues-import:  ## Load the curated prerequisites.csv and resources.csv into skills
-	@if [ -f $(PREREQUISITES) ]; then $(COMPOSE) exec -T api python -m app.services.catalogues prerequisites < $(PREREQUISITES); \
-	else echo "$(PREREQUISITES) is missing: recommendations are ordered by priority only"; fi
-	@if [ -f $(RESOURCES) ]; then $(COMPOSE) exec -T api python -m app.services.catalogues resources < $(RESOURCES); \
-	else echo "$(RESOURCES) is missing: every skill shows \"no curated resource yet\""; fi
+# No default: data/taxonomy/prerequisites.csv and resources.csv are inactive, unreviewed drafts
+# and are never loaded (docs/recommend.md). Each file needs a verification manifest bound to its
+# SHA-256 (docs/catalogue_verification_schema.json).
+recommend-catalogues-import:  ## Load a verified catalogue (PREREQUISITES=f PREREQUISITES_VERIFICATION=m.json, RESOURCES=f RESOURCES_VERIFICATION=m.json)
+	@if [ -n "$(PREREQUISITES)" ]; then \
+		if [ ! -f "$(PREREQUISITES_VERIFICATION)" ]; then echo "refused: PREREQUISITES_VERIFICATION=<manifest.json> is required (docs/catalogue_verification_schema.json)"; exit 2; fi; \
+		$(COMPOSE) exec -T api python -m app.services.catalogues prerequisites \
+			--verification-b64 "$$(base64 -w0 < "$(PREREQUISITES_VERIFICATION)")" < "$(PREREQUISITES)" || exit $$?; \
+	else echo "no prerequisites file given: recommendations are ordered by priority only"; fi
+	@if [ -n "$(RESOURCES)" ]; then \
+		if [ ! -f "$(RESOURCES_VERIFICATION)" ]; then echo "refused: RESOURCES_VERIFICATION=<manifest.json> is required (docs/catalogue_verification_schema.json)"; exit 2; fi; \
+		$(COMPOSE) exec -T api python -m app.services.catalogues resources \
+			--verification-b64 "$$(base64 -w0 < "$(RESOURCES_VERIFICATION)")" < "$(RESOURCES)" || exit $$?; \
+	else echo "no resources file given: every skill shows \"no curated resource yet\""; fi
 
 RECOMMEND_RATINGS ?= data/annotations/recommendation_ratings.json
-recommend-eval:  ## Precision at 5 from faculty ratings (PROVENANCE=real|synthetic); never creates ratings
-	$(PYTHON) -m ml.recommend.evaluate --provenance $(or $(PROVENANCE),real) --ratings $(RECOMMEND_RATINGS)
+recommend-eval:  ## Precision at 5 from faculty ratings (PROVENANCE=real|synthetic, required); never creates ratings
+	$(PYTHON) -m ml.recommend.evaluate $(if $(PROVENANCE),--provenance $(PROVENANCE),) --ratings $(RECOMMEND_RATINGS)
 
 FEEDBACK_LABELS ?= data/annotations/feedback_labels.jsonl
-feedback-eval:  ## Feedback aspect sentiment: stratified CV with bootstrap intervals (FINETUNE=1 for BERT)
-	$(PYTHON) -m ml.feedback.evaluate --provenance $(or $(PROVENANCE),real) --labels $(FEEDBACK_LABELS) \
+feedback-eval:  ## Feedback aspect sentiment: stratified CV, bootstrap intervals (PROVENANCE required; FINETUNE=1 for BERT)
+	$(PYTHON) -m ml.feedback.evaluate $(if $(PROVENANCE),--provenance $(PROVENANCE),) --labels $(FEEDBACK_LABELS) \
 		$(if $(FINETUNE),--finetune,)
 
 placement-study-vocabulary:  ## SIMULATION: vocabulary-coverage reference for the real-data check
@@ -204,6 +211,9 @@ web-test:  ## Vitest component tests of the student and admin dashboards (Node 2
 
 web-e2e:  ## Playwright end-to-end test against the running stack (make up; DEV_AUTH_ENABLED=true)
 	cd frontend && npm run test:e2e
+
+acceptance:  ## Clean-stack acceptance: throwaway compose project, FIXTURE data, Playwright, torn down
+	infra/scripts/acceptance.sh
 
 client:  ## Export docs/openapi.json and generate the TypeScript client into frontend/src/api
 	$(PYTHON) infra/scripts/gen_client.py

@@ -1,10 +1,10 @@
 // The analysis for one posting, drawn only from the bundle the API returns
 // (GET /api/v1/analyses/{id}). Pure views: the screen (screens/Analysis.tsx) fetches and passes
 // the bundle in. No number or result sentence is written here; all come from the response.
-import type { AnalysisBundle, Contribution, ExplanationPart, ExplanationPayload, GatePayload, MatchPayload, PlanPayload, PlanRow, PredictionPayload } from "./types";
+import type { AnalysisBundle, Contribution, ExplanationPart, ExplanationPayload, GatePayload, LowScoreReasons, MatchPayload, PlanPayload, PlanRow, PredictionPayload, SkillCategories, Suggestion } from "./types";
 import { Card, Notice, NoModel, Score, SimBadge } from "./ui";
 import { isNoModelCode } from "./client";
-import { day, gateWord, pct, per100, signed, soften, type StepState, stepState } from "./words";
+import { day, decisionWord, gateWord, NO_PREDICTION_BELOW, pct, per100, READINESS_LABEL, score100, signed, soften, type StepState, stepState } from "./words";
 
 // ----------------------------------------------------------------------------- steps
 
@@ -16,8 +16,8 @@ export function steps(b: AnalysisBundle): Steps {
   const why: StepState = s.explain.status === "available" || s.explain.status === "waiting" ? "pending" : stepState(s.explain.status);
   return [
     { key: "profile", label: "Résumé read", state: stepState(s.profile.status) },
-    { key: "match", label: "Match with the job description", state: stepState(s.match.status) },
-    { key: "outlook", label: "Placement outlook", state: outlook, note: outlook === "skipped" && b.below_threshold ? "below the match threshold" : undefined },
+    { key: "match", label: "Similarity with the job description", state: stepState(s.match.status) },
+    { key: "outlook", label: "Placement outlook", state: outlook, note: outlook === "skipped" && b.below_threshold ? "threshold not met: no prediction generated" : undefined },
     { key: "why", label: "Why", state: why, note: s.explain.reason ? soften(s.explain.reason) : undefined },
     { key: "plan", label: "Skills plan", state: stepState(s.recommend.status) },
   ];
@@ -66,13 +66,13 @@ export function MatchPanel({ match, gate, provenance }: { match: MatchPayload; g
     ["Meaning", match.semantic, "semantic"],
   ];
   return (
-    <Card title="Match with the job description" id="match-title">
+    <Card title="Similarity with the job description" id="match-title">
       <div className="grid gap-4 sm:grid-cols-4">
         <Score
-          label="Combined match"
-          value={pct(match.score)}
+          label="Similarity score"
+          value={score100(match.score)}
           provenance={provenance}
-          meta={gate ? `threshold ${pct(gate.threshold)} (${gate.threshold_source}) · no interval: a single similarity score` : undefined}
+          meta={gate ? `threshold 25 / 100 (${gate.threshold_source}) · ${gate.passed ? "passed" : "not passed yet"} · not a probability` : undefined}
         />
         {sub.map(([label, v, key]) => (
           <Score key={key} label={label} value={pct(v)} provenance={provenance} meta={match.weights?.[key] !== undefined ? `weight ${match.weights[key].toFixed(2)}` : undefined} />
@@ -120,9 +120,9 @@ export function Outlook({ p, scopeNote }: { p: PredictionPayload; scopeNote?: st
     return (
       <Card title="Placement outlook" id="outlook-title">
         <Notice>
-          No placement model has passed the data gate (status: {gateWord(p.data_gate_status)}), so no prediction is shown. Below is the indicative readiness score.
+          The placement model has not passed the data gate (status: {gateWord(p.data_gate_status)}), so no placement probability was generated. The score below is rule-based and indicative only.
         </Notice>
-        <Score label={p.label?.includes("indicative") ? soften(p.label) : `${soften(p.label) || "Readiness score"} (indicative)`} value={`${r.score.toFixed(0)} / 100`} provenance={p.data_provenance} meta={`no interval · ${p.model_version} · computed ${day(p.created_at)}`} />
+        <Score label={READINESS_LABEL} value={`${r.score.toFixed(0)} / 100`} provenance={p.data_provenance} meta={`no interval · ${p.model_version} · computed ${day(p.created_at)}`} />
         {r.eligibility_reasons.length > 0 && (
           <ul className="ml-5 mt-2 list-disc text-sm">
             {r.eligibility_reasons.map((x) => (
@@ -138,19 +138,20 @@ export function Outlook({ p, scopeNote }: { p: PredictionPayload; scopeNote?: st
     // A probability is shown only from a model that passed the data gate (CLAUDE.md rule 6).
     return (
       <Card title="Placement outlook" id="outlook-title">
-        <Notice>No outlook is shown: the model has not passed the data gate (status: {gateWord(p.data_gate_status)}).</Notice>
+        <Notice>No placement probability was generated: the model has not passed the data gate (status: {gateWord(p.data_gate_status)}).</Notice>
       </Card>
     );
   const [lo, hi] = p.interval ?? [null, null];
   return (
     <Card title="Placement outlook" id="outlook-title">
+      <p className="text-sm text-gray-700">Placement probability (calibrated)</p>
       <p className="text-2xl font-semibold text-gray-900">
-        {p.label === "likely_placed" ? "Likely to be placed" : "Unlikely to be placed"}
+        {pct(p.probability, 1)}
         <SimBadge provenance={p.data_provenance} />
       </p>
-      <p className="mt-1 text-sm">
-        Calibrated probability <span className="font-semibold">{pct(p.probability, 1)}</span>
-        <SimBadge provenance={p.data_provenance} /> (95% interval {pct(lo, 1)} to {pct(hi, 1)})
+      <p className="mt-1 text-sm">95% interval {pct(lo, 1)} to {pct(hi, 1)}</p>
+      <p className="mt-1 text-sm" data-testid="decision">
+        {decisionWord(p.label, p.threshold)}
       </p>
       {p.interval_note && <p className="text-xs text-gray-700">{soften(p.interval_note)}</p>}
       <p className="mt-2 text-sm" data-testid="track-record">
@@ -257,7 +258,7 @@ export function Why({ stage, onExplain, explaining }: { stage: AnalysisBundle["s
   return (
     <Card title="Why" id="why-title">
       {(stage.status === "skipped_below_threshold" || stage.status === "not_available") && (
-        <p className="text-sm">No explanation for this result{stage.reason ? `: ${soften(stage.reason)}` : stage.status === "skipped_below_threshold" ? ": there is no outlook below the match threshold" : ""}.</p>
+        <p className="text-sm">No explanation for this result{stage.reason ? `: ${soften(stage.reason)}` : stage.status === "skipped_below_threshold" ? ": the matching threshold has not been met, so no placement prediction was generated" : ""}.</p>
       )}
       {stage.status === "waiting" && <p className="text-sm">The explanation becomes available once the outlook is ready.</p>}
       {stage.status === "available" && (
@@ -382,6 +383,82 @@ export function SkillsPlan({ plan, onToggle }: { plan: PlanPayload; onToggle?: (
   );
 }
 
+// ----------------------------------------------------------------------------- below the threshold
+
+// Why the score is low: every sentence and number comes from the stored gate payload.
+export function LowScore({ r }: { r: LowScoreReasons }) {
+  return (
+    <div className="mt-3 space-y-2 text-sm" aria-label="Why the score is low">
+      <p className="font-medium">{r.summary}</p>
+      <ul className="ml-5 list-disc space-y-1">
+        {r.reasons.map((x) => (
+          <li key={x.code}>
+            {x.text}
+            {x.skills && x.skills.length > 0 && ` (${x.skills.join(", ")})`}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-gray-700">From {r.basis}.</p>
+    </div>
+  );
+}
+
+const GROUPS = [
+  ["matched", "Matched skills"],
+  ["weak", "Weakly evidenced skills"],
+  ["missing", "Missing skills"],
+] as const;
+
+export function SkillGroups({ c }: { c: SkillCategories }) {
+  return (
+    <Card title="This job's skills on your résumé" id="skill-groups">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {GROUPS.map(([key, title]) => (
+          <section key={key} aria-label={title}>
+            <h4 className="font-medium">
+              {title} ({c.counts[key]})
+            </h4>
+            <p className="text-xs text-gray-700">{c.definitions[key]}</p>
+            <ul className="mt-1 text-sm">
+              {c[key].length === 0 && <li className="text-gray-700">none</li>}
+              {c[key].map((row) => (
+                <li key={row.skill}>
+                  {row.skill} ({row.requirement_type}){row.evidence ? `: ${row.evidence}` : ""}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+export function JobSuggestions({ s }: { s: { items: Suggestion[]; note: string } }) {
+  return (
+    <Card title="Suggestions for this job" id="job-suggestions">
+      <ol className="ml-5 list-decimal space-y-1 text-sm">
+        {s.items.map((x) => (
+          <li key={`${x.code}-${x.skill}`}>
+            {x.text}
+            {x.resource?.[0] ? (
+              <>
+                {" "}
+                <a className="text-blue-800 underline" href={x.resource[0].url} target="_blank" rel="noreferrer">
+                  {x.resource[0].title}
+                </a>
+              </>
+            ) : x.resource_note ? (
+              <span className="text-gray-700"> ({x.resource_note})</span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-xs text-gray-700">{s.note}</p>
+    </Card>
+  );
+}
+
 // ----------------------------------------------------------------------------- the whole view
 
 export function AnalysisView({ b, onExplain, explaining, onToggle }: { b: AnalysisBundle; onExplain?: () => void; explaining?: boolean; onToggle?: (skill: string, done: boolean) => void }) {
@@ -395,7 +472,7 @@ export function AnalysisView({ b, onExplain, explaining, onToggle }: { b: Analys
   return (
     <div className="space-y-4">
       <StepTracker items={steps(b)} />
-      {b.status === "failed" && <Notice tone="warn">This analysis could not be completed ({soften(b.error)}). Start it again from Companies and jobs.</Notice>}
+      {b.status === "failed" && <Notice tone="warn">This analysis could not be completed ({soften(b.error)}). Start it again from My Applications.</Notice>}
       {(b.status === "queued" || b.status === "running") && (
         <p role="status" aria-live="polite" className="text-sm">
           Reading your profile and comparing it with the job description…
@@ -406,13 +483,13 @@ export function AnalysisView({ b, onExplain, explaining, onToggle }: { b: Analys
         <Card title="Not a close match for this role yet" id="below-title">
           {b.message && <p className="text-sm">{b.message}</p>}
           <p className="mt-2 text-sm">
-            <span className="font-medium">Skills missing:</span> {match?.missing_skills.length ? skillList(match.missing_skills) : "none"}
+            {NO_PREDICTION_BELOW} Your similarity score is {score100(gate?.score)}. The skills below show what to work on; then update your résumé and analyse again.
           </p>
-          <p className="mt-2 text-sm">
-            No placement outlook is shown because your match ({pct(gate?.score)}) is below this posting&apos;s threshold ({pct(gate?.threshold)}). The skills plan below shows what to work on.
-          </p>
+          {gate?.reasons && <LowScore r={gate.reasons} />}
         </Card>
       )}
+      {plan?.skill_categories && <SkillGroups c={plan.skill_categories} />}
+      {plan?.job_suggestions && plan.job_suggestions.items.length > 0 && <JobSuggestions s={plan.job_suggestions} />}
       {!below && prediction && <Outlook p={prediction} scopeNote={b.scope_note} />}
       {!below && !prediction && s.predict.status === "pending" && b.status === "ready" && <Outlook p={{ status: "pending" } as PredictionPayload} />}
       {(s.explain.status !== "pending" || s.explain.payload) && <Why stage={s.explain} onExplain={onExplain} explaining={explaining} />}

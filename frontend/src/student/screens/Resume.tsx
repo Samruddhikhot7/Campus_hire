@@ -1,5 +1,6 @@
 // Upload (drag and drop or a file picker), live parsing progress over server-sent events, and
-// the parsed profile as editable cards the student confirms before any analysis.
+// the parsed profile as editable cards the student confirms before any analysis, and the timeline
+// of résumé versions.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -12,7 +13,9 @@ import type { Job, ProfileOut, ResumeOut } from "../types";
 import { Card, Empty, ErrorState, Loading, Notice, PageTitle } from "../ui";
 import { day, parseWord, soften } from "../words";
 
-const ACCEPT = ".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
+// Student uploads are PDF only (CLAUDE.md rule 13); the API answers 415 for anything else.
+const ACCEPT = ".pdf,application/pdf";
+const isPdf = (f: File) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
 
 const GROUPS: [string, string][] = [
   ["education", "Academic details"],
@@ -101,6 +104,11 @@ function Upload({ onDone }: { onDone: () => void }) {
 
   async function send(file: File) {
     setError(null);
+    if (!isPdf(file)) {
+      setProgress(null);
+      setError(new Error("Please upload your résumé as a PDF."));
+      return;
+    }
     setProgress("Uploading…");
     try {
       const form = new FormData();
@@ -134,7 +142,7 @@ function Upload({ onDone }: { onDone: () => void }) {
         className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 text-center focus-within:outline focus-within:outline-2 focus-within:outline-blue-800 ${drag ? "border-blue-800 bg-blue-50" : "border-gray-400 bg-white"}`}
       >
         <span className="font-medium">Drop your résumé here, or choose a file</span>
-        <span className="text-sm text-gray-700">PDF preferred; DOCX and TXT are also accepted. At most 5 MB.</span>
+        <span className="text-sm text-gray-700">PDF only. At most 5 MB.</span>
         <input
           id="resume-file"
           type="file"
@@ -361,7 +369,7 @@ export default function ResumeScreen() {
   const latest = resumes.data?.[0];
   return (
     <div className="space-y-4">
-      <PageTitle>Résumé upload and review</PageTitle>
+      <PageTitle>My Resume</PageTitle>
       <Upload onDone={() => void qc.invalidateQueries({ queryKey: keys.resumes })} />
       {resumes.isPending && <Loading what="your résumés" />}
       {resumes.isError && <ErrorState error={resumes.error} retry={() => void resumes.refetch()} />}
@@ -375,6 +383,23 @@ export default function ResumeScreen() {
           {latest.parse_warnings.length > 0 && <Notice tone="warn">{latest.parse_warnings.map(soften).join(" · ")}</Notice>}
           {latest.parse_status === "parsed" && <Review key={latest.id} resume={latest} />}
         </>
+      )}
+      {resumes.data && resumes.data.length > 0 && (
+        <Card title="Résumé versions" id="versions-title">
+          <ol className="relative space-y-2 border-l-2 border-gray-300 pl-4 text-sm">
+            {resumes.data.map((r, i, all) => (
+              <li key={r.id}>
+                <time dateTime={r.created_at} className="text-xs text-gray-700">
+                  {day(r.created_at)}
+                </time>
+                <p>
+                  Version {all.length - i}
+                  {i === 0 ? " (latest)" : ""}: {r.file_type.toUpperCase()}, {parseWord(r.parse_status)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </Card>
       )}
     </div>
   );

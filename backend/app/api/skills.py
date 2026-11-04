@@ -9,6 +9,7 @@ from app.api.deps import DbDep, EditorDep, PrincipalDep
 from app.core.problems import ProblemError
 from app.db.models import Skill
 from app.schemas.postings import SkillOut, TaxonomyImportOut
+from app.services import catalogues
 from app.services.taxonomy import import_taxonomy
 from ml.skills.taxonomy import TaxonomyError, parse_bytes
 
@@ -21,7 +22,7 @@ MAX_TAXONOMY_BYTES = 2 * 1024 * 1024
 @router.get("/skills")
 def list_skills(db: DbDep, _: PrincipalDep) -> list[SkillOut]:
     rows = list(db.scalars(select(Skill).order_by(Skill.canonical_name)))
-    names = {r.id: r.canonical_name for r in rows}
+    verified = catalogues.prerequisites(db) or {}  # only a verified catalogue load is shown
     return [
         SkillOut(
             id=r.id,
@@ -29,7 +30,7 @@ def list_skills(db: DbDep, _: PrincipalDep) -> list[SkillOut]:
             category=r.category,
             aliases=list(r.aliases),
             case_sensitive=r.case_sensitive,
-            prerequisites=[names[p] for p in r.prerequisites if p in names],
+            prerequisites=verified.get(r.canonical_name, []),
         )
         for r in rows
     ]

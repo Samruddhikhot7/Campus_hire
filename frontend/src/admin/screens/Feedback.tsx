@@ -1,5 +1,6 @@
 // Admin 7: feedback analytics. Aspect x sentiment counts per company or drive from the lexicon
-// baseline; consented sample comments (masked) for admin editors; an import form.
+// baseline, and an import form for admin editors. The API returns counts only: no feedback
+// text and no student identifier, for any role (docs/feedback.md).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -13,14 +14,16 @@ type Group = { drive_or_company: string; n_feedback: number; cells: Record<strin
 type Analytics = {
   status: "empty" | "ready";
   message?: string;
+  data_provenance?: string;
   method?: string;
   method_note?: string;
   aspects?: string[];
   sentiments?: string[];
   n_feedback?: number;
+  n_feedback_unmatched_company?: number;
   groups: Group[];
+  rows?: { drive_or_company: string; aspect: string; sentiment: string; count: number }[];
   model_confidence?: { per_text: null; note: string };
-  samples?: Record<string, { text_masked: string; aspects: { aspect: string; sentiment: string }[] }[]> | null;
 };
 
 function ImportForm({ identity }: { identity: Identity }) {
@@ -30,7 +33,7 @@ function ImportForm({ identity }: { identity: Identity }) {
     mutationFn: () => {
       const form = new FormData();
       form.append("file", file as File);
-      return call<{ rows_total: number; rows_imported: number; rows_dropped_no_consent: number; rows_dropped_invalid: number }>(identity, "importFeedbackApiV1AdminFeedbackImportPost", {
+      return call<{ rows_total: number; rows_imported: number; rows_dropped_no_consent: number; rows_dropped_invalid: number; rows_dropped_unknown_company?: number }>(identity, "importFeedbackApiV1AdminFeedbackImportPost", {
         form,
         headers: { "Idempotency-Key": crypto.randomUUID() },
       });
@@ -55,11 +58,14 @@ function ImportForm({ identity }: { identity: Identity }) {
           Import
         </button>
       </form>
-      <p className="mt-1 text-xs text-gray-700">Only rows with consent are kept; text is masked before it is stored; other columns are ignored.</p>
+      <p className="mt-1 text-xs text-gray-700">
+        Only rows with consent are kept; drive_or_company must be the name of a company already in the system; text is masked before it is stored; other columns are ignored.
+      </p>
       <ErrorNote error={run.error} />
       {run.data && (
         <Note>
-          Imported {run.data.rows_imported} of {run.data.rows_total} rows; {run.data.rows_dropped_no_consent} dropped without consent, {run.data.rows_dropped_invalid} invalid.
+          Imported {run.data.rows_imported} of {run.data.rows_total} rows; {run.data.rows_dropped_no_consent} dropped without consent, {run.data.rows_dropped_invalid} invalid
+          {run.data.rows_dropped_unknown_company ? `, ${run.data.rows_dropped_unknown_company} not a known company (not stored)` : ""}.
         </Note>
       )}
     </Panel>
@@ -123,30 +129,17 @@ export default function Feedback({ identity }: { identity: Identity }) {
       {editor && <ImportForm identity={identity} />}
       {q.isLoading && <Loading />}
       <ErrorNote error={q.error} />
-      {d?.status === "empty" && <EmptyState>no feedback imported</EmptyState>}
+      {d?.status === "empty" && <EmptyState>{d.message ?? "no feedback imported"}</EmptyState>}
       {d?.status === "ready" && (
         <>
           <Note>
             {d.n_feedback} consented comments · method {d.method}: {d.method_note}. Model confidence: {d.model_confidence?.note}.
           </Note>
           {d.groups.map((g) => (
-            <div key={g.drive_or_company} className="space-y-2">
-              <Heat g={g} aspects={d.aspects ?? []} sentiments={d.sentiments ?? []} />
-              {d.samples?.[g.drive_or_company] && (
-                <details className="rounded border border-gray-300 bg-white p-2 text-sm">
-                  <summary>Consented sample comments (masked)</summary>
-                  <ul className="ml-5 list-disc">
-                    {d.samples[g.drive_or_company].map((s, i) => (
-                      <li key={i}>
-                        “{s.text_masked}” <span className="text-xs text-gray-700">({s.aspects.map((a) => `${a.aspect}: ${a.sentiment}`).join(", ")})</span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </div>
+            <Heat key={g.drive_or_company} g={g} aspects={d.aspects ?? []} sentiments={d.sentiments ?? []} />
           ))}
-          {!editor && <p className="text-xs text-gray-700">Sample comments are shown to admin editors only.</p>}
+          {!!d.n_feedback_unmatched_company && <p className="text-xs text-gray-700">{d.n_feedback_unmatched_company} older comments name no known company and are not shown by name.</p>}
+          <p className="text-xs text-gray-700">Counts only: no comment text and no student identifier is shown, for any role.</p>
         </>
       )}
     </div>

@@ -176,11 +176,14 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     cfg = load_config(args.config)
-    rows = read_labels(args.labels, cfg)
     try:
+        rows = read_labels(args.labels, cfg)
         result = evaluate(rows, cfg, finetune_too=args.finetune)
     except finetune.FineTuneRefusedError as exc:
         print(str(exc), file=sys.stderr)
+        return 2
+    except (EvaluationError, json.JSONDecodeError) as exc:
+        print(f"invalid labels in {args.labels}: {exc}. Nothing was trained.", file=sys.stderr)
         return 2
     out = args.out / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out.mkdir(parents=True, exist_ok=True)

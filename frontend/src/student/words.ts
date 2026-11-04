@@ -9,6 +9,17 @@ export const per100 = (x: number | null | undefined): string => (x === null || x
 
 export const signed = (x: number, digits = 3): string => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`;
 
+// CLAUDE.md rule 9: the binary call, stated as where the probability falls against the model's
+// validation-chosen decision threshold. It is shown only beside a served probability.
+export const decisionWord = (label: string | null | undefined, threshold: number | null | undefined): string =>
+  `${label === "likely_placed" ? "At or above" : "Below"} the model's decision threshold${threshold === null || threshold === undefined ? "" : ` (${threshold.toFixed(2)})`}`;
+
+export const NO_PREDICTION_BELOW = "The matching threshold (25 / 100) has not been met, so no placement prediction was generated.";
+export const READINESS_LABEL = "Indicative readiness score: not a placement probability";
+
+// The similarity score as shown: floor(100 × score), so a shown 25 always means passed (rule 11).
+export const score100 = (x: number | null | undefined): string => (x === null || x === undefined || Number.isNaN(x) ? "–" : `${Math.floor(100 * x + 1e-9)} / 100`);
+
 export const day = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : "–");
 
 export function soften(text: string | null | undefined): string {

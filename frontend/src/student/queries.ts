@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { call } from "./client";
-import type { AnalysisBundle, AnalysisSummary, Me, PostingOut, PostingSummary, ResumeOut } from "./types";
+import type { AnalysisBundle, AnalysisSummary, ApplicationDetail, ApplicationSummary, Me, PostingOut, PostingSummary, ResumeOut } from "./types";
 
 export const keys = {
   me: ["me"] as const,
@@ -14,6 +14,8 @@ export const keys = {
   posting: (id: string) => ["posting", id] as const,
   profile: (id: string) => ["profile", id] as const,
   consents: ["consents"] as const,
+  applications: ["applications"] as const,
+  application: (id: string) => ["application", id] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => call<Me>("getMeApiV1MeGet") });
@@ -45,4 +47,16 @@ export const useBundle = (id: string | undefined) =>
     queryFn: () => fetchBundle(id ?? ""),
     enabled: !!id,
     refetchInterval: (q) => (settled(q.state.data) ? false : 4000),
+  });
+
+export const useApplications = () =>
+  useQuery({ queryKey: keys.applications, queryFn: () => call<ApplicationSummary[]>("listApplicationsApiV1ApplicationsGet") });
+
+// The latest analysis in full and every earlier one; polled while the latest is still running.
+export const useApplication = (id: string | undefined) =>
+  useQuery({
+    queryKey: keys.application(id ?? ""),
+    queryFn: () => call<ApplicationDetail>("getApplicationApiV1ApplicationsApplicationIdGet", { params: { application_id: id ?? "" } }),
+    enabled: !!id,
+    refetchInterval: (q) => (q.state.data && (q.state.data.analysis === null || settled(q.state.data.analysis)) ? false : 4000),
   });

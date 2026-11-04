@@ -55,8 +55,12 @@ security, privacy and ML-methodology rule stays in force.
 9. Binary predictions. A placed / not placed call uses a threshold chosen on validation data
    only (maximising F1). Wherever the call is shown, also show the model's precision and recall
    at that threshold, the placed rate and the number of positives. Never show accuracy without
-   the predict-everyone-not-placed baseline beside it. Student screens word the call softly
-   ("likely" / "not yet likely"), never "rejected" or "fail".
+   the predict-everyone-not-placed baseline beside it. Student screens (owner, 2026-11-04) lead
+   with the placement probability and state the call only as the probability's position against
+   the model's decision threshold, never "rejected", "fail" or "not yet likely". Below the
+   similarity threshold they say the threshold has not been met and no placement prediction was
+   generated; when the data gate is not passed they show the indicative readiness score, labelled
+   "not a placement probability".
 
 10. One serving model. The project serves tfidf_bert + random_forest (config: serving.cell). The
     12-cell study still runs and every cell is shown on the admin page, but no other model is ever

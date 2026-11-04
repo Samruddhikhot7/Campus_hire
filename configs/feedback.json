@@ -14,6 +14,8 @@
     "overall": ["overall", "experience", "process", "drive"]
   },
   "fallback_aspect": "overall",
+  "_refused_comment": "An admin-configured aspect name or keyword containing one of these whole words is refused (ml/feedback/aspects.py, CLAUDE.md rule 4): feedback is never grouped by a sensitive attribute. 'category' means a reservation category here.",
+  "refused_aspect_terms": ["gender", "sex", "male", "female", "transgender", "caste", "category", "reservation", "obc", "ews", "religion", "religious", "region", "regional", "ethnicity", "race", "disability", "disabled", "handicap", "handicapped", "pwd", "marital", "pregnancy"],
   "clause_breaks": ["but", "however", "although", "though", "whereas"],
   "sentiments": ["positive", "neutral", "negative"],
   "lexicon": {

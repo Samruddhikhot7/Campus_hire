@@ -7,7 +7,8 @@ skills.prerequisites and skills.resources, and the academics the résumé states
 
 Method 2, the model-based what-if (ml/recommend/whatif.py), a second opinion, only while the
 serving cell is in production with its data gate passed. Candidates: the posting skills the
-student has not confirmed or, with no posting, the stored training-split skill lift. The
+student has not confirmed or, with no posting, the stored training-split skill lift (only
+entries with a stored bootstrap interval; nothing is filled in). The
 serving pipeline runs on the `recommend` queue (BERT is slow on a CPU), never in the request.
 Results are cached per (model version, résumé record hash, skill) in what_if_results, so a later
 request, or another posting with the same candidate, reuses them.
@@ -18,6 +19,7 @@ status: "below_threshold" when the résumé's match is below the fixed similarit
 
 import hashlib
 import json
+import math
 import uuid
 from typing import Any, Protocol
 
@@ -39,6 +41,7 @@ from app.db.models import (
     WhatIfResult,
 )
 from app.services import catalogues, model_registry, skill_report
+from app.services.admin_reports import BANNER
 from app.services.match_job import match_stage
 from app.services.placement_dataset import latest_match, profile_items, stated_academics
 from app.services.predictions import scope_note, study_record, trained_for
@@ -112,7 +115,9 @@ def _posting_method(
         items,
         taxonomy,
         plan.demand([ps.skill.canonical_name for ps in p.skills] for p in open_postings),
-        {ps.skill.canonical_name: list(ps.skill.resources or []) for ps in posting.skills},
+        {ps.skill.canonical_name: list(ps.skill.resources or []) for ps in posting.skills}
+        if catalogues.resources_active(db)
+        else {},
         catalogues.prerequisites(db),
         posting.eligibility or {},
         stated_academics(items),
@@ -144,15 +149,47 @@ def skill_feedback(db: Session, resume: Resume, posting: JobPosting) -> dict[str
     }
 
 
-def _lift_candidates(db: Session, model: ModelRecord, confirmed: set[str]) -> list[str] | None:
-    """The stored lift's skills (offline, training split) that exist in the taxonomy and the
-    student has not confirmed, at most 15. None when the model stores no lift."""
+def stored_lift(model: ModelRecord) -> dict[str, dict[str, Any]] | None:
+    """skill -> its stored training-split lift, only for entries whose lift and bootstrap
+    interval are both present and finite. None when the model stores no lift at all."""
     lift = (model.metrics or {}).get("skill_lift")
     if not lift:
         return None
-    known = set(db.scalars(select(Skill.canonical_name)))
-    names = [t["skill"] for t in lift.get("top", []) if t["skill"] in known]
-    return [n for n in names if n not in confirmed][: whatif.CANDIDATES_WITHOUT_POSTING]
+    out: dict[str, dict[str, Any]] = {}
+    for t in lift.get("top", []):
+        value, interval = t.get("lift"), t.get("interval")
+        if (
+            isinstance(value, int | float)
+            and math.isfinite(value)
+            and isinstance(interval, list | tuple)
+            and len(interval) == 2
+            and all(isinstance(v, int | float) and math.isfinite(v) for v in interval)
+            and interval[0] <= interval[1]
+        ):
+            out[str(t["skill"])] = {
+                "lift": float(value),
+                "interval": [float(interval[0]), float(interval[1])],
+                "support": t.get("support"),
+                "split": lift.get("split", "train"),
+            }
+    return out
+
+
+def lift_candidates(
+    lift: dict[str, dict[str, Any]], known: set[str], confirmed: set[str]
+) -> list[str]:
+    """The stored lift's skills (in stored order) that exist in the taxonomy and the student has
+    not confirmed, at most 15."""
+    names = [n for n in lift if n in known and n not in confirmed]
+    return names[: whatif.CANDIDATES_WITHOUT_POSTING]
+
+
+def _lift_candidates(db: Session, model: ModelRecord, confirmed: set[str]) -> list[str] | None:
+    """None when the model stores no lift."""
+    lift = stored_lift(model)
+    if lift is None:
+        return None
+    return lift_candidates(lift, set(db.scalars(select(Skill.canonical_name))), confirmed)
 
 
 def _unavailable(reason: str) -> dict[str, Any]:
@@ -330,7 +367,8 @@ def response(
     if method1 is not None:
         focus, improve = rows(method1["focus_skills"]), rows(method1["improve_skills"])
     else:
-        focus, improve = _what_if_focus(db, what_if, done), []
+        lift = (stored_lift(model) if model is not None else None) or {}
+        focus, improve = _what_if_focus(db, what_if, done, lift), []
     uses_model = model is not None and what_if["status"] != "not_available"
     provenance = str(model.data_provenance) if uses_model and model else "not_applicable"
     if uses_model and model is not None:
@@ -376,6 +414,8 @@ def response(
             "eligibility",
             "ordering",
             "ordering_note",
+            "prerequisite_cycle",
+            "demand_note",
             "rules",
             "note",
             "n_focus",
@@ -383,18 +423,24 @@ def response(
         ):
             out[key] = method1[key]
     if provenance == "synthetic" and model is not None:
-        out["banner"] = (model.metrics or {}).get("banner")  # the record's simulation banner
+        # The record's simulation banner; the canonical text if an older record lacks it.
+        out["banner"] = (model.metrics or {}).get("banner") or BANNER
     return out
 
 
-def _what_if_focus(db: Session, what_if: dict[str, Any], done: set[str]) -> list[dict[str, Any]]:
-    """With no posting: the lift candidates ranked by the what-if change (once it is ready)."""
+def _what_if_focus(
+    db: Session, what_if: dict[str, Any], done: set[str], lift: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """With no posting: the lift candidates ranked by the what-if change (once it is ready), each
+    with its stored training-split lift and interval."""
     results = what_if.get("results", [])
+    active = catalogues.resources_active(db)
     resources = {
         s.canonical_name: list(s.resources or [])
         for s in db.scalars(
             select(Skill).where(Skill.canonical_name.in_([r["skill"] for r in results]))
         )
+        if active
     }
     return [
         {
@@ -407,6 +453,7 @@ def _what_if_focus(db: Session, what_if: dict[str, Any], done: set[str]) -> list
             "resource_note": None if resources.get(r["skill"]) else plan.NO_RESOURCE,
             "done": r["skill"] in done,
             "what_if": {"delta": r["delta"], "interval": r["interval"]},
+            "lift": lift.get(r["skill"]),
         }
         for i, r in enumerate(results[: plan.SHOW])
     ]

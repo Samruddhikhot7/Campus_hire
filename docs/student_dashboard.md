@@ -7,22 +7,23 @@ in `frontend/src/api/schema.ts` (`make client`).
 
 ## Screens
 
-> **Navigation change approved 2026-11-02 (not built yet).** The screens below will be regrouped
-> into five main tabs, reusing every component listed here. See
-> [architecture.md, Navigation](architecture.md#navigation-approved-2026-11-02-proposed-not-built).
-
+Five main tabs (approved 2026-11-02, built 2026-11-03; [architecture.md, Navigation](architecture.md#navigation-approved-2026-11-02-built)):
+**Dashboard, My Resume, Companies, My Applications, Skill Development.** Privacy & consent is a
+header link beside Sign out. Sign-in, consent and detail views are not tabs. The old `/plan` and
+`/history` redirect to `/skills` and `/applications`.
 
 | Route | Screen | API |
 | --- | --- | --- |
 | (signed out) | Sign-in | `POST /auth/login` (M9, not built yet) or the interim dev id |
 | `/consent` | Purposes (from `GET /me`), policy version, agree or withdraw | `GET /me`, `POST /me/consents` |
-| `/` | Résumé status, latest analysis, next three actions | `GET /resumes`, `GET /analyses`, `GET /analyses/{id}` |
-| `/companies` | Published postings: title, description, skills, closing date (`valid_until`); refetched every minute and on focus | `GET /postings`, `GET /postings/{id}`, `POST /analyses` |
-| `/resume` | Drag-and-drop upload (the API accepts PDF only since step 4; the screen's file picker follows in step 6), parsing progress over SSE, editable profile cards with confidence flags, confirm | `POST /resumes`, `GET /jobs/{id}/events`, `GET/PATCH /resumes/{id}/profile`, `GET /skills` |
-| `/analysis/:id` | Step tracker; match; below-threshold view or outlook; Why (SHAP waterfall, companion detail); skills plan | `GET /analyses/{id}`, `GET /analyses/{id}/events`, `POST /analyses/{id}/explain`, `POST /recommendations/{id}/progress` |
-| `/plan` | The skills plan of an analysis, with tick-off | as above |
-| `/history` | Timeline of résumé versions and analyses, match and outlook side by side | `GET /resumes`, `GET /analyses`, `GET /analyses/{id}` |
-| `/privacy` | Download my data, delete a résumé, request account deletion, consent log | `GET /me/export`, `DELETE /resumes/{id}`, `DELETE /me`, `GET /me/consents` |
+| `/` Dashboard | Résumé status, latest analysis, next three actions | `GET /resumes`, `GET /analyses`, `GET /analyses/{id}` |
+| `/resume` My Resume | PDF-only upload (drag and drop or picker; other types are stopped in the browser and refused by the API with 415), parsing progress over SSE, editable profile cards with confidence flags, confirm; the timeline of résumé versions | `POST /resumes`, `GET /jobs/{id}/events`, `GET/PATCH /resumes/{id}/profile`, `GET /skills` |
+| `/companies` Companies | Published postings: title, description, skills, closing date; refetched every minute and on focus. **Apply** creates one student application per posting and opens it; an applied posting links to its application | `GET /postings`, `GET /postings/{id}`, `POST /applications`, `GET /applications` |
+| `/applications` My Applications | Every application: applied date, the latest similarity score out of 100 against the fixed 25, the result (at or above / below the threshold for now / being analysed), the outlook kind | `GET /applications` |
+| `/applications/:id` | The latest analysis in full (below), "Update résumé and analyse again", and every analysis behind the application | `GET /applications/{id}`, `POST /applications/{id}/reanalyse`, `POST /analyses/{id}/explain`, `POST /recommendations/{id}/progress` |
+| `/applications/:id/analyses/:analysisId`, `/analysis/:id` | One analysis: step tracker; similarity score (floor of 100 × score) with the fixed threshold; below 25 the stored reasons (`gate.reasons`), no outlook; at 25 or above the placement probability with its interval and its position against the model's decision threshold (gate passed), or the "Indicative readiness score: not a placement probability" (gate not passed); below 25 "The matching threshold (25 / 100) has not been met, so no placement prediction was generated."; Why (SHAP); matched, weakly evidenced and missing skills; job-specific suggestions; skills plan | `GET /analyses/{id}`, `GET /analyses/{id}/events` |
+| `/skills` Skill Development | Per analysis: matched, weakly evidenced and missing skills, job-specific suggestions, the plan with tick-off | as above |
+| `/privacy` (header link) | Download my data, delete a résumé, request account deletion, consent log | `GET /me/export`, `DELETE /resumes/{id}`, `DELETE /me`, `GET /me/consents` |
 
 Every screen has loading, empty and error states. Until consent is active, only Consent and
 Privacy open.
